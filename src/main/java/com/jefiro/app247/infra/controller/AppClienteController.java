@@ -2,7 +2,6 @@ package com.jefiro.app247.infra.controller;
 
 import com.jefiro.app247.domain.model.dto.appclient.AppClienteContracts.*;
 import com.jefiro.app247.domain.model.dto.comprovante.ComprovanteDigitalResponse;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.infra.service.AppClienteService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +22,7 @@ public class AppClienteController {
     }
 
     @GetMapping("/catalogo")
-    public PageResponse<CatalogItem> catalogo(@RequestParam(required = false) String busca, @RequestParam(required = false) ProdutoCategoria categoria, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+    public PageResponse<CatalogItem> catalogo(@RequestParam(required = false) String busca, @RequestParam(required = false) String categoria, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         validatePage(page, size);
         return service.catalog(busca, categoria, page, size);
     }

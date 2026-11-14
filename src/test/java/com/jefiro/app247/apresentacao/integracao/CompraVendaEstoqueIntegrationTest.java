@@ -4,7 +4,6 @@ import com.jefiro.app247.domain.model.Empresa;
 import com.jefiro.app247.domain.model.Produto;
 import com.jefiro.app247.domain.model.auth.RoleUser;
 import com.jefiro.app247.domain.model.auth.User;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 import com.jefiro.app247.infra.repository.EstoqueEmpresaRepository;
 import com.jefiro.app247.infra.repository.ProdutoRepository;
@@ -32,6 +31,7 @@ class CompraVendaEstoqueIntegrationTest extends IntegracaoBase {
     // @Autowired: o Spring injeta os repositórios reais (ligados ao H2 do teste).
     // Cria o produto movimentado no cenário.
     @Autowired ProdutoRepository produtos;
+    @Autowired com.jefiro.app247.infra.repository.CategoriaProdutoRepository categoriasTeste;
     // Lê o saldo do estoque central da empresa direto do banco, para conferir as operações.
     @Autowired EstoqueEmpresaRepository estoques;
 
@@ -47,7 +47,7 @@ class CompraVendaEstoqueIntegrationTest extends IntegracaoBase {
         p.setCodigoInterno("AGUA-01");
         p.setNome("Água Mineral 500ml");
         p.setPreco(new BigDecimal("2.50"));
-        p.setCategoria(ProdutoCategoria.BEBIDA);
+        p.setCategoria(com.jefiro.app247.CategoriaTeste.de(categoriasTeste, empresa, "Bebidas"));
         p.setUnidadeMedida(UnidadeMedida.UN);
         p.setStatus(true);
         produto = produtos.saveAndFlush(p);

@@ -1,7 +1,6 @@
 package com.jefiro.app247.domain.model;
 
 import com.jefiro.app247.domain.model.dto.CreateProductDTO;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 import com.jefiro.app247.infra.service.MoneyPolicy;
 import jakarta.persistence.*;
@@ -40,9 +39,9 @@ public class Produto {
     private BigDecimal peso;
     @Column(name = "peso_tolerancia", precision = 15, scale = 3)
     private BigDecimal pesoTolerancia;
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 50)
-    private ProdutoCategoria categoria;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "categoria_id", nullable = false)
+    private CategoriaProduto categoria;
     @Enumerated(EnumType.STRING)
     @Column(name = "unidade_medida", nullable = false, length = 20)
     private UnidadeMedida unidadeMedida;
@@ -71,12 +70,20 @@ public class Produto {
             cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     private ProdutoFiscal fiscal;
 
+    /** Nome da categoria, como o terminal e o app do cliente exibem. */
+    public String getCategoriaNome() {
+        return categoria == null ? null : categoria.getNome();
+    }
+
+    public String getCategoriaId() {
+        return categoria == null ? null : categoria.getId();
+    }
+
     public Produto(CreateProductDTO dto) {
         codigoInterno = dto.codigoInternoEfetivo();
         nome = dto.nome();
         precoVenda = MoneyPolicy.persistence(dto.preco());
         unidadeMedida = UnidadeMedida.valueOf(dto.unidadeMedida().toUpperCase());
-        categoria = ProdutoCategoria.valueOf(dto.categoria().toUpperCase());
         descricao = dto.descricao();
         foto = dto.foto();
         peso = dto.peso();

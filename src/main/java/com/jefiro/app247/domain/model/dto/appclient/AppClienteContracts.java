@@ -1,6 +1,5 @@
 package com.jefiro.app247.domain.model.dto.appclient;
 
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -16,7 +15,7 @@ public final class AppClienteContracts {
         boolean cashback,boolean recompensas,boolean cupons,boolean qrIdentificacao,boolean preferencias,boolean suporte){}
     public record Bootstrap(UserSummary user,CondominioSummary condominio,Features features,String loyaltyMode,Instant serverTime){}
     public record Promotion(String id,String nome,String tipo,BigDecimal valor){}
-    public record CatalogItem(String id,String nome,String descricao,String foto,ProdutoCategoria categoria,String unidade,
+    public record CatalogItem(String id,String nome,String descricao,String foto,String categoria,String unidade,
         BigDecimal precoOriginal,BigDecimal precoFinal,Promotion promocao){}
     public record PageResponse<T>(List<T> content,int page,int size,long totalElements,int totalPages){}
     public record PurchaseSummary(String id,String status,BigDecimal subtotal,BigDecimal desconto,BigDecimal total,Instant createdAt,Instant paidAt){}

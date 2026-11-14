@@ -27,6 +27,7 @@ public class ProdutoImportacaoItemProcessor {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private AuditLogService auditLogService;
     @Autowired private ApplicationEventPublisher eventPublisher;
+    @Autowired private CategoriaProdutoService categoriaService;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void importar(String itemId) throws Exception {
@@ -54,7 +55,7 @@ public class ProdutoImportacaoItemProcessor {
         produto.setNome(payload.nome());
         produto.setDescricao(payload.descricao());
         produto.setPreco(MoneyPolicy.persistence(payload.precoVenda()));
-        produto.setCategoria(ProdutoCategoria.valueOf(payload.categoria()));
+        produto.setCategoria(categoriaService.resolverOuCriar(empresa, payload.categoria()));
         produto.setUnidadeMedida(UnidadeMedida.valueOf(payload.unidadeMedida()));
         produto.setPeso(payload.peso());
         produto.setPesoTolerancia(payload.pesoTolerancia());

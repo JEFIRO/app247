@@ -1,7 +1,6 @@
 package com.jefiro.app247.infra.repository;
 
 import com.jefiro.app247.domain.model.EstoqueEmpresa;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,7 +26,7 @@ public interface EstoqueEmpresaRepository extends JpaRepository<EstoqueEmpresa, 
             select e from EstoqueEmpresa e join e.produto p
             where e.empresa.id=:empresaId
               and (:ativo is null or e.ativo=:ativo)
-              and (:categoria is null or p.categoria=:categoria)
+              and (:categoria is null or p.categoria.id=:categoria or lower(p.categoria.nome)=lower(:categoria))
               and (:busca is null or lower(p.nome) like lower(concat('%',:busca,'%'))
                    or lower(p.codigoInterno) like lower(concat('%',:busca,'%'))
                    or exists (select b.id from ProdutoCodigoBarras b
@@ -37,7 +36,7 @@ public interface EstoqueEmpresaRepository extends JpaRepository<EstoqueEmpresa, 
             select count(e) from EstoqueEmpresa e join e.produto p
             where e.empresa.id=:empresaId
               and (:ativo is null or e.ativo=:ativo)
-              and (:categoria is null or p.categoria=:categoria)
+              and (:categoria is null or p.categoria.id=:categoria or lower(p.categoria.nome)=lower(:categoria))
               and (:busca is null or lower(p.nome) like lower(concat('%',:busca,'%'))
                    or lower(p.codigoInterno) like lower(concat('%',:busca,'%'))
                    or exists (select b.id from ProdutoCodigoBarras b
@@ -45,7 +44,7 @@ public interface EstoqueEmpresaRepository extends JpaRepository<EstoqueEmpresa, 
             """)
     Page<EstoqueEmpresa> pesquisar(@Param("empresaId") String empresaId,
                                    @Param("busca") String busca,
-                                   @Param("categoria") ProdutoCategoria categoria,
+                                   @Param("categoria") String categoria,
                                    @Param("ativo") Boolean ativo,
                                    Pageable pageable);
 }

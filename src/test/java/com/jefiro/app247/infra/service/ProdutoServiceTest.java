@@ -40,11 +40,18 @@ class ProdutoServiceTest {
     @Mock EstoqueCondominioRepository estoqueRepository;
     @Mock ApplicationEventPublisher eventPublisher;
     @Mock AuditLogService auditLogService;
+    @Mock CategoriaProdutoService categoriaService;
     @InjectMocks ProdutoService service;
 
     @BeforeEach
     void setUp() {
         EmpresaContext.set("empresa-a");
+        var outros = new com.jefiro.app247.domain.model.CategoriaProduto(null, "Outros");
+        outros.setId("cat-outros");
+        org.mockito.Mockito.lenient().when(categoriaService.resolver(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenReturn(Optional.of(outros));
+        org.mockito.Mockito.lenient().when(categoriaService.exigirAtiva(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenReturn(outros);
     }
 
     @AfterEach

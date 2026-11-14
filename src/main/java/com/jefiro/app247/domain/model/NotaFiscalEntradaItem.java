@@ -2,7 +2,6 @@ package com.jefiro.app247.domain.model;
 
 import com.jefiro.app247.domain.model.enum_type.NotaFiscalItemAcao;
 import com.jefiro.app247.domain.model.enum_type.NotaFiscalItemStatus;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -39,7 +38,11 @@ public class NotaFiscalEntradaItem {
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "produto_id") private Produto produto;
     @Column(name = "nome_produto", length = 180) private String nomeProduto;
     @Column(name = "preco_venda", precision = 15, scale = 6) private BigDecimal precoVenda;
-    @Enumerated(EnumType.STRING) @Column(length = 50) private ProdutoCategoria categoria;
+    /** Preço do produto do catálogo quando a nota chegou (itens vinculados). */
+    @Column(name = "preco_atual", precision = 15, scale = 6) private BigDecimal precoAtual;
+    /** O preço veio da margem da categoria: recalcula se a categoria ou a embalagem mudar. */
+    @Column(name = "preco_automatico", nullable = false) private boolean precoAutomatico;
+    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "categoria_id") private CategoriaProduto categoria;
     @Enumerated(EnumType.STRING) @Column(name = "unidade_medida", nullable = false, length = 20)
     private UnidadeMedida unidadeMedida;
     @Column(name = "fator_conversao", nullable = false, precision = 15, scale = 3)

@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.*;
 @ActiveProfiles("test")
 class InventoryAndProductImportIntegrationTest {
     @Autowired InventarioService inventarioService;
+    @Autowired com.jefiro.app247.infra.repository.CategoriaProdutoRepository categoriasTeste;
     @Autowired EstoqueEmpresaService estoqueEmpresaService;
     @Autowired PlanogramaService planogramaService;
     @Autowired ProdutoPlanilhaService planilhaService;
@@ -253,7 +254,7 @@ class InventoryAndProductImportIntegrationTest {
     }
     private Produto produto(Empresa empresa, String sku) {
         Produto produto = new Produto(); produto.setEmpresa(empresa); produto.setCodigoInterno(sku); produto.setNome("Produto " + sku);
-        produto.setPreco(new BigDecimal("10.990000")); produto.setCategoria(ProdutoCategoria.OUTROS);
+        produto.setPreco(new BigDecimal("10.990000")); produto.setCategoria(com.jefiro.app247.CategoriaTeste.de(categoriasTeste, empresa, "Outros"));
         produto.setUnidadeMedida(UnidadeMedida.UN); produto.setStatus(true); return produtoRepository.saveAndFlush(produto);
     }
     private MockMultipartFile arquivo(byte[] bytes) { return new MockMultipartFile("file", "produtos.xlsx",

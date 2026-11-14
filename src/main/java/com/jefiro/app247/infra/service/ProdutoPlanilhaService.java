@@ -1,7 +1,6 @@
 package com.jefiro.app247.infra.service;
 
 import com.jefiro.app247.domain.model.dto.importacao.ImportacaoProdutoPayload;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 import org.apache.poi.openxml4j.util.ZipSecureFile;
 import org.apache.poi.ss.usermodel.*;
@@ -96,7 +95,7 @@ public class ProdutoPlanilhaService {
         String sku = texto(row, h, "codigo_interno", erros);
         String nome = texto(row, h, "nome", erros);
         BigDecimal preco = decimal(row, h, "preco_venda", 6, erros);
-        String categoria = enumAmigavel(texto(row, h, "categoria", erros), ProdutoCategoria.class, true, "categoria", erros);
+        String categoria = categoriaTexto(texto(row, h, "categoria", erros), erros);
         String unidade = enumAmigavel(texto(row, h, "unidade_medida", erros), UnidadeMedida.class, false, "unidade_medida", erros);
         boolean ativo = bool(texto(row, h, "ativo", erros), true, "ativo", erros);
         BigDecimal peso = decimalOpcional(row, h, "peso", 3, erros);
@@ -200,6 +199,14 @@ public class ProdutoPlanilhaService {
             case "NAO", "FALSE", "0", "INATIVO" -> false;
             default -> { erros.add(campo + " deve ser SIM ou NAO"); yield padrao; }
         };
+    }
+
+    /** A categoria é da Empresa: nome livre, que a importação cria se ainda não existir. */
+    private String categoriaTexto(String value, List<String> erros) {
+        if (vazio(value)) { erros.add("categoria obrigatório"); return null; }
+        String nome = value.trim().replaceAll("\\s+", " ");
+        if (nome.length() > 60) { erros.add("categoria com mais de 60 caracteres"); return null; }
+        return nome;
     }
 
     private <E extends Enum<E>> String enumAmigavel(String value, Class<E> type, boolean singularizar,

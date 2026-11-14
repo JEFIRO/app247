@@ -44,7 +44,7 @@ class ProdutoIntegrationTest extends IntegracaoBase {
         String id = cadastrar(produto("REFRI-01", "Refrigerante Lata", "5.50", "un", "bebida", null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unidadeMedida").value("UN"))
-                .andExpect(jsonPath("$.categoria").value("BEBIDA"))
+                .andExpect(jsonPath("$.categoria").value("Bebidas"))
                 .andExpect(jsonPath("$.ativo").value(true))
                 .andReturn().getResponse().getContentAsString();
 
@@ -57,7 +57,7 @@ class ProdutoIntegrationTest extends IntegracaoBase {
     @Test
     @DisplayName("Cadastra produto vendido por peso, com peso e tolerância")
     void cadastraProdutoPorPeso() throws Exception {
-        cadastrar(produto("QUEIJO-01", "Queijo Mussarela", "45.90", "kg", "frios", "1.000"))
+        cadastrar(produto("QUEIJO-01", "Queijo Mussarela", "45.90", "kg", "Mercearia", "1.000"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unidadeMedida").value("KG"))
                 .andExpect(jsonPath("$.peso").value(1.0))
@@ -67,10 +67,12 @@ class ProdutoIntegrationTest extends IntegracaoBase {
     @Test
     @DisplayName("Cadastra produto vendido por volume")
     void cadastraProdutoPorVolume() throws Exception {
-        cadastrar(produto("LEITE-01", "Leite Integral", "6.29", "litro", "laticinios", null))
+        cadastrar(produto("LEITE-01", "Leite Integral", "6.29", "litro", "mercearia", null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unidadeMedida").value(UnidadeMedida.LITRO.name()))
-                .andExpect(jsonPath("$.categoria").value("LATICINIOS"));
+                .andExpect(jsonPath("$.categoria").value("Mercearia"));
+        cadastrar(produto("LEITE-02", "Leite Desnatado", "6.29", "litro", "Laticínios", null))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -92,7 +94,7 @@ class ProdutoIntegrationTest extends IntegracaoBase {
     @Test
     @DisplayName("Remove (desativa) produto e ele continua no histórico como inativo")
     void removeProduto() throws Exception {
-        String resposta = cadastrar(produto("PAO-01", "Pão de Forma", "8.90", "pacote", "padaria", null))
+        String resposta = cadastrar(produto("PAO-01", "Pão de Forma", "8.90", "pacote", "Mercearia", null))
                 .andReturn().getResponse().getContentAsString();
         String id = json.readTree(resposta).get("id").asText();
 

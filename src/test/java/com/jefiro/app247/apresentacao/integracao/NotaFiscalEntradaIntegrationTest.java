@@ -5,7 +5,6 @@ import com.jefiro.app247.domain.model.Empresa;
 import com.jefiro.app247.domain.model.Produto;
 import com.jefiro.app247.domain.model.auth.RoleUser;
 import com.jefiro.app247.domain.model.auth.User;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 import com.jefiro.app247.infra.repository.EstoqueEmpresaRepository;
 import com.jefiro.app247.infra.repository.ProdutoCodigoBarrasRepository;
@@ -38,6 +37,7 @@ class NotaFiscalEntradaIntegrationTest extends IntegracaoBase {
     @Autowired ProdutoRepository produtos;
     @Autowired ProdutoCodigoBarrasRepository barcodes;
     @Autowired EstoqueEmpresaRepository estoques;
+    @Autowired com.jefiro.app247.infra.repository.CategoriaProdutoRepository categorias;
     private User admin;
     private Produto agua;
 
@@ -54,7 +54,7 @@ class NotaFiscalEntradaIntegrationTest extends IntegracaoBase {
         agua.setCodigoInterno("AGUA-500");
         agua.setNome("Água 500ml");
         agua.setPreco(new BigDecimal("3.00"));
-        agua.setCategoria(ProdutoCategoria.BEBIDA);
+        agua.setCategoria(com.jefiro.app247.CategoriaTeste.de(categorias, empresa, "Bebidas"));
         agua.setUnidadeMedida(UnidadeMedida.UN);
         agua.adicionarCodigoBarras("7890000000024", "EAN", true);
         agua = produtos.saveAndFlush(agua);
@@ -70,7 +70,7 @@ class NotaFiscalEntradaIntegrationTest extends IntegracaoBase {
                 .andExpect(jsonPath("$.totalItens").value(4))
                 .andExpect(jsonPath("$.podeConfirmar").value(false))
                 .andExpect(jsonPath("$.itens[0].acao").value("CRIAR"))
-                .andExpect(jsonPath("$.itens[0].categoria").value("BEBIDA"))
+                .andExpect(jsonPath("$.itens[0].categoria").value("Bebidas"))
                 .andExpect(jsonPath("$.itens[0].status").value("PENDENTE"))
                 .andExpect(jsonPath("$.itens[1].acao").value("VINCULAR"))
                 .andExpect(jsonPath("$.itens[1].produtoId").value(agua.getIdProduto()))
@@ -89,7 +89,7 @@ class NotaFiscalEntradaIntegrationTest extends IntegracaoBase {
                 .andExpect(jsonPath("$.itens[0].status").value("PRONTO"))
                 .andExpect(jsonPath("$.itens[0].quantidadeEntrada").value(24));
         ajustar(id, itens.get(2).get("id").asText(), "{\"precoVenda\":3.99}");
-        ajustar(id, itens.get(3).get("id").asText(), "{\"precoVenda\":15.90,\"categoria\":\"congelados\"}")
+        ajustar(id, itens.get(3).get("id").asText(), "{\"precoVenda\":15.90,\"categoria\":\"Gelados\"}")
                 .andExpect(jsonPath("$.podeConfirmar").value(true));
 
         mvc.perform(post(BASE + "/" + id + "/confirmar").header("Authorization", bearer(admin)))
@@ -107,7 +107,7 @@ class NotaFiscalEntradaIntegrationTest extends IntegracaoBase {
         assertThat(estoques.findByEmpresaIdAndProdutoIdProduto(empresaId, refri.getIdProduto()).orElseThrow()
                 .getQuantidade()).isEqualByComparingTo("24");
         Produto paoDeQueijo = produtos.findByCodigoInternoAndEmpresaId("NF11222333-PQJ1KG", empresaId).orElseThrow();
-        assertThat(paoDeQueijo.getCategoria()).isEqualTo(ProdutoCategoria.CONGELADOS);
+        assertThat(paoDeQueijo.getCategoriaNome()).isEqualTo("Gelados");
     }
 
     @Test

@@ -64,7 +64,7 @@ public class SecurityConfig {
                         ).hasRole("TERMINAL")
                         .requestMatchers(
                                 "/admin/**", "/empresas/**", "/condominios/**", "/terminais/**",
-                                "/produtos/**", "/promocoes/**", "/estoque-empresa/**",
+                                "/produtos/**", "/categorias-produto/**", "/promocoes/**", "/estoque-empresa/**",
                                 "/estoque/geral", "/transferencias-estoque/**", "/inventarios/**",
                                 "/planogramas/**", "/mercado-pago/**",
                                 "/mp/oauth/mercadopago/**", "/mp/oauth/terminal/**",

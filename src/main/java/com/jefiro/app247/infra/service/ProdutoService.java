@@ -4,7 +4,6 @@ import com.jefiro.app247.domain.model.Empresa;
 import com.jefiro.app247.domain.model.Produto;
 import com.jefiro.app247.domain.model.dto.CreateProductDTO;
 import com.jefiro.app247.domain.model.enum_type.ProdutoCatalogChangeReason;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 import com.jefiro.app247.infra.event.ProdutoCatalogChangedEvent;
 import com.jefiro.app247.infra.repository.EstoqueCondominioRepository;
@@ -53,6 +52,7 @@ public class ProdutoService {
     @Autowired
     private ApplicationEventPublisher eventPublisher;
     @Autowired private AuditLogService auditLogService;
+    @Autowired private CategoriaProdutoService categoriaService;
 
     @Transactional
     public Produto salvar(CreateProductDTO produtoDTO, MultipartFile file) throws IOException {
@@ -78,6 +78,7 @@ public class ProdutoService {
         Produto produto = new Produto(produtoDTO);
         produto.setCodigoInterno(codigoInterno);
         produto.setEmpresa(empresaService.getEmpresa(empresaId));
+        produto.setCategoria(categoriaService.exigirAtiva(produto.getEmpresa(), obrigatoria(produtoDTO.categoria())));
         adicionarCodigos(produto, produtoDTO);
         sincronizarFiscal(produto, produtoDTO, empresaId);
         produto.setFoto(urlImagem);
@@ -88,6 +89,11 @@ public class ProdutoService {
         return salvo;
     }
 
+    private static String obrigatoria(String categoria) {
+        if (categoria == null || categoria.isBlank()) throw new IllegalArgumentException("Escolha a categoria do produto");
+        return categoria;
+    }
+
     @Transactional
     public List<Produto> salvarList(List<CreateProductDTO> produtoList) {
         if (produtoList.isEmpty()) {
@@ -96,7 +102,8 @@ public class ProdutoService {
         Empresa empresa = empresaService.getEmpresa(EmpresaContext.require());
         List<Produto> produto = produtoList.stream().map(dto -> {
             validarCodigosBarras(dto, empresa.getId(), null);
-            Produto p = new Produto(dto); p.setEmpresa(empresa); adicionarCodigos(p, dto);
+            Produto p = new Produto(dto); p.setEmpresa(empresa);
+            p.setCategoria(categoriaService.exigirAtiva(empresa, obrigatoria(dto.categoria()))); adicionarCodigos(p, dto);
             sincronizarFiscal(p, dto, empresa.getId()); return p;
         }).toList();
         return produtoRepository.saveAll(produto);
@@ -142,7 +149,13 @@ public class ProdutoService {
         }
 
         if (dto.categoria() != null && !dto.categoria().trim().isEmpty()) {
-            produto.setCategoria(ProdutoCategoria.valueOf(dto.categoria().trim()));
+            var categoria = categoriaService.resolver(produto.getEmpresa(), dto.categoria())
+                    .orElseThrow(() -> new IllegalArgumentException("Categoria não encontrada: " + dto.categoria()));
+            // Produto que já está numa categoria desativada pode ser salvo sem trocar de categoria.
+            if (!categoria.getId().equals(produto.getCategoriaId())) {
+                categoria = categoriaService.exigirAtiva(produto.getEmpresa(), categoria.getId());
+            }
+            produto.setCategoria(categoria);
         }
 
         if (dto.peso() != null && dto.peso().compareTo(BigDecimal.ZERO) >= 0) {

@@ -9,5 +9,7 @@ public record NotaFiscalItemRequest(
         String nomeProduto,
         BigDecimal precoVenda,
         String categoria,
-        BigDecimal fatorConversao
+        BigDecimal fatorConversao,
+        /** Volta o preço para o calculado pela margem da categoria. */
+        Boolean usarMargem
 ) {}

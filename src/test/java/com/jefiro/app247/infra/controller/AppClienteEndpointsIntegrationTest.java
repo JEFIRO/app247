@@ -61,6 +61,7 @@ class AppClienteEndpointsIntegrationTest {
     private static final java.util.concurrent.atomic.AtomicLong CPF_SEQUENCE =
             new java.util.concurrent.atomic.AtomicLong(10000000000L);
     @Autowired MockMvc mvc;
+    @Autowired com.jefiro.app247.infra.repository.CategoriaProdutoRepository categoriasTeste;
     @Autowired AppClienteService appClienteService;
     @Autowired TokenService tokens;
     @Autowired EmpresaRepository empresas;
@@ -389,7 +390,7 @@ class AppClienteEndpointsIntegrationTest {
 
     private Produto produto(Empresa owner, String sku, String nome, boolean active) {
         Produto value = new Produto(); value.setEmpresa(owner); value.setCodigoInterno(sku); value.setNome(nome);
-        value.setPrecoVenda(new BigDecimal("10.000000")); value.setCategoria(ProdutoCategoria.BEBIDA);
+        value.setPrecoVenda(new BigDecimal("10.000000")); value.setCategoria(com.jefiro.app247.CategoriaTeste.de(categoriasTeste, owner, "Bebidas"));
         value.setUnidadeMedida(UnidadeMedida.UN); value.setAtivo(active); return produtos.saveAndFlush(value);
     }
 

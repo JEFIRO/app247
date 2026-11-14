@@ -1,7 +1,6 @@
 package com.jefiro.app247.domain.model.dto;
 
 import com.jefiro.app247.domain.model.EstoqueCondominio;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 
 import java.math.BigDecimal;
@@ -21,7 +20,7 @@ public record ProdutoSyncItem(
         String promocaoId,
         String promocaoNome,
         UnidadeMedida unidadeMedida,
-        ProdutoCategoria categoria,
+        String categoria,
         BigDecimal peso,
         BigDecimal pesoTolerancia,
         String foto,
@@ -46,7 +45,7 @@ public record ProdutoSyncItem(
                 precoCalculado.promocao() != null ? precoCalculado.promocao().getIdPromocao() : null,
                 precoCalculado.promocao() != null ? precoCalculado.promocao().getNome() : null,
                 estoque.getProduto().getUnidadeMedida(),
-                estoque.getProduto().getCategoria(),
+                estoque.getProduto().getCategoriaNome(),
                 estoque.getProduto().getPeso(),
                 estoque.getProduto().getPesoTolerancia(),
                 estoque.getProduto().getFoto(),

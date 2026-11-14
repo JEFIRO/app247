@@ -62,6 +62,10 @@ public class Empresa {
     @Builder.Default
     @Column(nullable = false)
     private Boolean ativo = true;
+    /** Custo menor numa nova entrada não baixa o preço de venda já praticado. */
+    @Builder.Default
+    @Column(name = "nao_reduzir_preco", nullable = false)
+    private boolean naoReduzirPreco = true;
     @Column(name = "closed_at")
     private Instant encerradaEm;
     @Column(name = "created_at", nullable = false)

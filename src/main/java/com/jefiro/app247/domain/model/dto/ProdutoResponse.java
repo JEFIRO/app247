@@ -1,7 +1,6 @@
 package com.jefiro.app247.domain.model.dto;
 
 import com.jefiro.app247.domain.model.Produto;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 
 import java.math.BigDecimal;
@@ -17,7 +16,8 @@ public record ProdutoResponse(
         String descricao,
         BigDecimal preco,
         UnidadeMedida unidadeMedida,
-        ProdutoCategoria categoria,
+        String categoria,
+        String categoriaId,
         BigDecimal peso,
         BigDecimal pesoTolerancia,
         String foto,
@@ -33,7 +33,7 @@ public record ProdutoResponse(
         this(produto.getIdProduto(), produto.getCodigo(), produto.getCodigoInterno(),
                 produto.getCodigosBarras().stream().map(ProdutoCodigoBarrasDTO::new).toList(),
                 produto.getNome(), produto.getDescricao(),
-                produto.getPreco(), produto.getUnidadeMedida(), produto.getCategoria(), produto.getPeso(),
+                produto.getPreco(), produto.getUnidadeMedida(), produto.getCategoriaNome(), produto.getCategoriaId(), produto.getPeso(),
                 produto.getPesoTolerancia(), produto.getFoto(), produto.isStatus(),
                 produto.isDisponivelTodosCondominios(),
                 produto.getEstoqueMinimoCentral(), produto.getEstoqueMinimoCondominio(),

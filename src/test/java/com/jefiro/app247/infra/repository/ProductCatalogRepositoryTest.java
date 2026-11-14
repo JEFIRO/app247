@@ -146,6 +146,7 @@ class ProductCatalogRepositoryTest {
         Produto produto = new Produto(dto);
         produto.setCodigoInterno(sku);
         produto.setEmpresa(empresa);
+        produto.setCategoria(com.jefiro.app247.CategoriaTeste.de(entityManager, empresa, "Outros"));
         ProdutoCodigoBarras codigo = produto.getCodigosBarras().isEmpty()
                 ? null : produto.getCodigosBarras().get(0);
         if (codigo == null) produto.adicionarCodigoBarras(barcode, "EAN", true);

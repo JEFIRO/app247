@@ -44,6 +44,8 @@ public class NotaFiscalEntradaService {
     @Autowired private EmpresaRepository empresaRepository;
     @Autowired private AuditLogService auditLogService;
     @Autowired private ApplicationEventPublisher eventPublisher;
+    @Autowired private CategoriaProdutoService categoriaService;
+    @Autowired private EstoqueCondominioRepository estoqueCondominioRepository;
 
     @Transactional(readOnly = true)
     public ChaveAcessoResponse consultarChave(String valor) {
@@ -103,28 +105,41 @@ public class NotaFiscalEntradaService {
         }
         NotaFiscalEntradaItem item = nota.getItens().stream().filter(i -> i.getId().equals(itemId)).findFirst()
                 .orElseThrow(() -> new NoSuchElementException("Item da NF-e não encontrado"));
-        if (request.acao() != null) item.setAcao(NotaFiscalItemAcao.valueOf(request.acao().toUpperCase(Locale.ROOT)));
+        if (request.acao() != null) {
+            NotaFiscalItemAcao acao = NotaFiscalItemAcao.valueOf(request.acao().toUpperCase(Locale.ROOT));
+            // Trocar entre vincular e criar descarta o preço decidido para a outra opção.
+            if (acao != item.getAcao()) usarMargem(item);
+            item.setAcao(acao);
+        }
         if (item.getAcao() == NotaFiscalItemAcao.VINCULAR) {
             if (request.produtoId() != null) {
-                item.setProduto(produtoRepository.findByIdProdutoAndEmpresaId(request.produtoId(), empresaId)
-                        .orElseThrow(() -> new IllegalArgumentException("Produto não pertence à empresa atual")));
+                Produto produto = produtoRepository.findByIdProdutoAndEmpresaId(request.produtoId(), empresaId)
+                        .orElseThrow(() -> new IllegalArgumentException("Produto não pertence à empresa atual"));
+                if (item.getProduto() == null || !produto.getIdProduto().equals(item.getProduto().getIdProduto())) {
+                    usarMargem(item);
+                }
+                item.setProduto(produto);
             }
         } else {
             item.setProduto(null);
+            item.setPrecoAtual(null);
             if (request.nomeProduto() != null) item.setNomeProduto(limitar(request.nomeProduto().trim(), 180));
-            if (request.precoVenda() != null) {
-                if (request.precoVenda().signum() <= 0) throw new IllegalArgumentException("O preço de venda deve ser maior que zero");
-                item.setPrecoVenda(MoneyPolicy.persistence(request.precoVenda()));
-            }
             if (request.categoria() != null) {
-                item.setCategoria(ProdutoCategoria.valueOf(request.categoria().toUpperCase(Locale.ROOT)));
+                item.setCategoria(categoriaService.exigirAtiva(nota.getEmpresa(), request.categoria()));
             }
+        }
+        if (Boolean.TRUE.equals(request.usarMargem())) usarMargem(item);
+        if (request.precoVenda() != null) {
+            if (request.precoVenda().signum() <= 0) throw new IllegalArgumentException("O preço de venda deve ser maior que zero");
+            item.setPrecoVenda(MoneyPolicy.persistence(request.precoVenda()));
+            item.setPrecoAutomatico(false);
         }
         if (request.fatorConversao() != null) {
             BigDecimal fator = EstoqueEmpresaService.quantidade(request.fatorConversao());
             if (fator.signum() <= 0) throw new IllegalArgumentException("A quantidade por embalagem deve ser maior que zero");
             item.setFatorConversao(fator);
         }
+        precificar(item);
         avaliar(item);
         notaRepository.saveAndFlush(nota);
         return NotaFiscalEntradaResponse.from(nota);
@@ -163,6 +178,7 @@ public class NotaFiscalEntradaService {
                 if (item.getEan() != null) criadosPorEan.putIfAbsent(item.getEan(), produto);
                 item.setProduto(produto);
             }
+            else atualizarPreco(empresa, produto, item, nota);
             darEntrada(empresa, produto, item, nota, usuario, motivo);
             item.setStatus(NotaFiscalItemStatus.IMPORTADO);
             item.setMensagem("Entrada de " + item.getQuantidadeEntrada().stripTrailingZeros().toPlainString()
@@ -251,8 +267,9 @@ public class NotaFiscalEntradaService {
         } else {
             item.setAcao(NotaFiscalItemAcao.CRIAR);
             item.setNomeProduto(lido.descricao());
-            item.setCategoria(categoriaPorNcm(lido.ncm()));
+            item.setCategoria(categoriaService.sugerirPorNcm(empresa, lido.ncm()).orElse(null));
         }
+        precificar(item);
         avaliar(item);
         return item;
     }
@@ -278,8 +295,62 @@ public class NotaFiscalEntradaService {
         } else {
             item.setStatus(NotaFiscalItemStatus.PRONTO);
             item.setMensagem(item.getAcao() == NotaFiscalItemAcao.VINCULAR
-                    ? "Soma ao estoque de " + item.getProduto().getNome() : "Produto novo");
+                    ? "Soma ao estoque de " + item.getProduto().getNome() + mudancaDePreco(item) : "Produto novo");
         }
+    }
+
+    private static void usarMargem(NotaFiscalEntradaItem item) {
+        item.setPrecoVenda(null);
+        item.setPrecoAutomatico(true);
+    }
+
+    /**
+     * Preço pela margem da categoria sobre o custo de uma unidade. Item novo usa a categoria escolhida;
+     * item vinculado usa a do produto e, com a regra "não reduzir" da Empresa, custo menor mantém o preço.
+     * Preço digitado na revisão não é recalculado.
+     */
+    private void precificar(NotaFiscalEntradaItem item) {
+        boolean vincular = item.getAcao() == NotaFiscalItemAcao.VINCULAR;
+        item.setPrecoAtual(vincular && item.getProduto() != null ? item.getProduto().getPreco() : null);
+        if (!item.isPrecoAutomatico() && item.getPrecoVenda() != null) return;
+        CategoriaProduto categoria = vincular
+                ? (item.getProduto() == null ? null : item.getProduto().getCategoria())
+                : item.getCategoria();
+        BigDecimal sugerido = CategoriaProdutoService.precoComMargem(item.getCustoUnitarioVenda(),
+                categoria == null ? null : categoria.getMargemPercentual());
+        if (sugerido != null && vincular && item.getPrecoAtual() != null && item.getEmpresa().isNaoReduzirPreco()
+                && sugerido.compareTo(item.getPrecoAtual()) < 0) {
+            sugerido = item.getPrecoAtual();
+        }
+        item.setPrecoVenda(sugerido == null ? null : MoneyPolicy.persistence(sugerido));
+        item.setPrecoAutomatico(sugerido != null);
+    }
+
+    private static String mudancaDePreco(NotaFiscalEntradaItem item) {
+        if (item.getPrecoVenda() == null || item.getPrecoAtual() == null
+                || item.getPrecoVenda().compareTo(item.getPrecoAtual()) == 0) return "";
+        return " · preço " + reais(item.getPrecoAtual()) + " → " + reais(item.getPrecoVenda());
+    }
+
+    private static String reais(BigDecimal valor) {
+        return "R$ " + valor.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',');
+    }
+
+    /** Item vinculado com preço novo (margem ou digitado na revisão) atualiza o preço do produto. */
+    private void atualizarPreco(Empresa empresa, Produto produto, NotaFiscalEntradaItem item, NotaFiscalEntrada nota) {
+        BigDecimal novo = item.getPrecoVenda();
+        if (novo == null || novo.compareTo(produto.getPreco()) == 0) return;
+        BigDecimal antes = produto.getPreco();
+        Set<String> condominios = Set.copyOf(
+                estoqueCondominioRepository.findActiveCondominiumIdsByProductId(produto.getIdProduto()));
+        produto.setPreco(novo);
+        produto.setUpdateAt(Instant.now());
+        produtoRepository.saveAndFlush(produto);
+        auditLogService.record(empresa, "PRODUCT_PRICE_UPDATED", "Produto", produto.getIdProduto(),
+                Map.of("preco", antes.toPlainString()), Map.of("preco", novo.toPlainString()),
+                Map.of("notaFiscalId", nota.getId(), "origem", item.isPrecoAutomatico() ? "MARGEM" : "REVISAO"));
+        eventPublisher.publishEvent(new ProdutoCatalogChangedEvent(
+                produto.getIdProduto(), ProdutoCatalogChangeReason.PRODUCT_UPDATED, condominios));
     }
 
     private Optional<Produto> existente(String empresaId, NotaFiscalEntradaItem item) {
@@ -368,26 +439,6 @@ public class NotaFiscalEntradaService {
             case "L", "LT", "LTS" -> UnidadeMedida.LITRO;
             default -> UnidadeMedida.UN;
         };
-    }
-
-    /** Sugestão inicial pela NCM; o administrador pode trocar na revisão. */
-    static ProdutoCategoria categoriaPorNcm(String ncm) {
-        if (ncm == null || ncm.length() < 4) return ProdutoCategoria.OUTROS;
-        String cap = ncm.substring(0, 2);
-        String pos = ncm.substring(0, 4);
-        if (cap.equals("22")) return ProdutoCategoria.BEBIDA;
-        if (Set.of("0401", "0402", "0403", "0404", "0405", "0406").contains(pos)) return ProdutoCategoria.LATICINIOS;
-        if (pos.equals("1905")) return ProdutoCategoria.PADARIA;
-        if (Set.of("1704", "1806").contains(pos)) return ProdutoCategoria.DOCES;
-        if (pos.equals("1902")) return ProdutoCategoria.MASSAS;
-        if (Set.of("1006", "0713").contains(pos)) return ProdutoCategoria.GRAOS;
-        if (pos.equals("1904")) return ProdutoCategoria.MATINAIS;
-        if (Set.of("3402", "3808").contains(pos)) return ProdutoCategoria.LIMPEZA;
-        if (Set.of("3401", "3305", "3306", "3307", "4818", "9603").contains(pos)) return ProdutoCategoria.HIGIENE;
-        if (cap.equals("02")) return ProdutoCategoria.CARNES;
-        if (pos.equals("1601")) return ProdutoCategoria.FRIOS;
-        if (pos.equals("0803") || pos.equals("0808")) return ProdutoCategoria.FRUTAS;
-        return ProdutoCategoria.OUTROS;
     }
 
     private static String digitos(String valor) { return valor == null ? "" : valor.replaceAll("\\D", ""); }

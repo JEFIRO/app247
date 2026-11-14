@@ -123,7 +123,7 @@ class ProdutoCatalogRepositoryTest {
         produto.setCodigo("789");
         produto.setNome("Leite");
         produto.setPreco(BigDecimal.valueOf(7));
-        produto.setCategoria(com.jefiro.app247.domain.model.enum_type.ProdutoCategoria.OUTROS);
+        produto.setCategoria(com.jefiro.app247.CategoriaTeste.de(entityManager, empresa, "Outros"));
         produto.setUnidadeMedida(com.jefiro.app247.domain.model.enum_type.UnidadeMedida.UN);
         produto.setStatus(true);
         entityManager.persist(produto);

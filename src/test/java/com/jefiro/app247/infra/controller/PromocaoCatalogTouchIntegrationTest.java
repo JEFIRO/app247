@@ -6,7 +6,6 @@ import com.jefiro.app247.domain.model.EstoqueCondominio;
 import com.jefiro.app247.domain.model.Produto;
 import com.jefiro.app247.domain.model.auth.RoleUser;
 import com.jefiro.app247.domain.model.auth.User;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 import com.jefiro.app247.infra.repository.CondominioRepository;
 import com.jefiro.app247.infra.repository.EmpresaRepository;
@@ -44,6 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class PromocaoCatalogTouchIntegrationTest {
     @Autowired MockMvc mvc;
+    @Autowired com.jefiro.app247.infra.repository.CategoriaProdutoRepository categoriasTeste;
     @Autowired EmpresaRepository empresas;
     @Autowired CondominioRepository condominios;
     @Autowired ProdutoRepository produtos;
@@ -78,7 +78,7 @@ class PromocaoCatalogTouchIntegrationTest {
         novo.setCodigoInterno("INT-" + sufixo);
         novo.setNome("Leite " + sufixo);
         novo.setPreco(BigDecimal.TEN);
-        novo.setCategoria(ProdutoCategoria.OUTROS);
+        novo.setCategoria(com.jefiro.app247.CategoriaTeste.de(categoriasTeste, empresa, "Outros"));
         novo.setUnidadeMedida(UnidadeMedida.UN);
         novo.setStatus(true);
         novo.adicionarCodigoBarras(codigoBarras, "EAN", true);

@@ -2,7 +2,6 @@ package com.jefiro.app247.infra.service;
 
 import com.jefiro.app247.domain.model.*;
 import com.jefiro.app247.domain.model.dto.estoque.*;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.ProdutoCatalogChangeReason;
 import com.jefiro.app247.domain.model.enum_type.StatusTransferenciaEstoque;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
@@ -27,6 +26,7 @@ import static org.assertj.core.api.Assertions.*;
 @RecordApplicationEvents
 class CentralStockTransferIntegrationTest {
     @Autowired EstoqueEmpresaService estoqueEmpresaService;
+    @Autowired com.jefiro.app247.infra.repository.CategoriaProdutoRepository categoriasTeste;
     @Autowired TransferenciaEstoqueService transferenciaService;
     @Autowired PlanogramaService planogramaService;
     @Autowired EmpresaRepository empresaRepository;
@@ -165,7 +165,7 @@ class CentralStockTransferIntegrationTest {
         Condominio condominio=new Condominio();condominio.setNome("Condomínio "+suffix);condominio.setEmpresa(empresa);
         condominio.setAtivo(true);condominio=condominioRepository.saveAndFlush(condominio);
         Produto produto=new Produto();produto.setEmpresa(empresa);produto.setCodigoInterno("SKU-"+suffix);
-        produto.setNome("Produto "+suffix);produto.setPreco(new BigDecimal("10.990000"));produto.setCategoria(ProdutoCategoria.OUTROS);
+        produto.setNome("Produto "+suffix);produto.setPreco(new BigDecimal("10.990000"));produto.setCategoria(com.jefiro.app247.CategoriaTeste.de(categoriasTeste, empresa, "Outros"));
         produto.setUnidadeMedida(UnidadeMedida.UN);produto.setStatus(true);produto=produtoRepository.saveAndFlush(produto);
         return new Fixture(empresa,condominio,produto);
     }

@@ -4,7 +4,6 @@ import com.jefiro.app247.domain.model.*;
 import com.jefiro.app247.domain.model.dto.ProdutoResponse;
 import com.jefiro.app247.domain.model.dto.estoque.EstoqueEmpresaResponse;
 import com.jefiro.app247.domain.model.dto.estoque.MovimentacaoEstoqueResponse;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.TipoMovimentacaoEstoque;
 import com.jefiro.app247.domain.model.auth.User;
 import com.jefiro.app247.infra.repository.*;
@@ -37,11 +36,11 @@ public class EstoqueEmpresaService {
     @Autowired private AuditLogService auditLogService;
 
     @Transactional(readOnly=true)
-    public Page<EstoqueEmpresaResponse> listar(String busca, ProdutoCategoria categoria,
+    public Page<EstoqueEmpresaResponse> listar(String busca, String categoria,
                                                Boolean ativo, Pageable pageable) {
         String empresaId=EmpresaContext.require();
         String termo=busca==null||busca.isBlank()?null:busca.trim();
-        Page<EstoqueEmpresa> pagina=estoqueRepository.pesquisar(empresaId,termo,categoria,ativo,
+        Page<EstoqueEmpresa> pagina=estoqueRepository.pesquisar(empresaId,termo,CategoriaProdutoService.filtro(categoria),ativo,
                 PagePolicy.sanitize(pageable,Sort.unsorted(),ESTOQUE_SORTS,"Ordenação de estoque inválida"));
         List<String> produtos=pagina.getContent().stream().map(e->e.getProduto().getIdProduto()).toList();
         Map<String,PlanogramaProduto> localizacoes=new HashMap<>();

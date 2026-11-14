@@ -73,7 +73,7 @@ class DatabaseBaselineMySqlTest {
     @MockitoBean MercadoPagoCobrancaService mercadoPago;
 
     @Test
-    void baselineVaziaExecutaVinteESeteMigrationsECriaCinquentaEDuasTabelas() {
+    void baselineVaziaExecutaVinteEOitoMigrationsECriaCinquentaETresTabelas() {
         Integer migrations = jdbc.queryForObject(
                 "select count(*) from flyway_schema_history where success = 1", Integer.class);
         Integer tables = jdbc.queryForObject("""
@@ -83,8 +83,8 @@ class DatabaseBaselineMySqlTest {
                    and table_name <> 'flyway_schema_history'
                 """, Integer.class);
 
-        assertThat(migrations).isEqualTo(27);
-        assertThat(tables).isEqualTo(52);
+        assertThat(migrations).isEqualTo(28);
+        assertThat(tables).isEqualTo(53);
     }
 
     @Test
@@ -604,11 +604,16 @@ class DatabaseBaselineMySqlTest {
     }
 
     private void insertProduto(String produtoId, String empresaId, String sku, String nome) {
+        String categoriaId = java.util.UUID.randomUUID().toString();
+        jdbc.update("""
+                insert into produto_categoria (id,empresa_id,nome,ativo,created_at,updated_at)
+                values (?,?,?,true,utc_timestamp(6),utc_timestamp(6))
+                """, categoriaId, empresaId, "Outros " + sku);
         jdbc.update("""
                 insert into produto
-                (id,empresa_id,codigo_interno,nome,preco_venda,categoria,unidade_medida,ativo,created_at,updated_at)
-                values (?,?,?,?,10.990000,'OUTROS','UN',true,utc_timestamp(6),utc_timestamp(6))
-                """, produtoId, empresaId, sku, nome);
+                (id,empresa_id,codigo_interno,nome,preco_venda,categoria_id,unidade_medida,ativo,created_at,updated_at)
+                values (?,?,?,?,10.990000,?,'UN',true,utc_timestamp(6),utc_timestamp(6))
+                """, produtoId, empresaId, sku, nome, categoriaId);
     }
 
     private void insertBarcode(String barcodeId, String empresaId, String produtoId, String codigo) {

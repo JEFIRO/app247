@@ -6,7 +6,6 @@ import com.jefiro.app247.domain.model.appclient.AppClienteConfig.LoyaltyMode;
 import com.jefiro.app247.domain.model.auth.User;
 import com.jefiro.app247.domain.model.dto.PrecoCalculado;
 import com.jefiro.app247.domain.model.dto.appclient.AppClienteContracts.*;
-import com.jefiro.app247.domain.model.enum_type.ProdutoCategoria;
 import com.jefiro.app247.domain.model.enum_type.order.OrderStatus;
 import com.jefiro.app247.infra.exception.ApiBusinessException;
 import com.jefiro.app247.infra.repository.*;
@@ -73,13 +72,13 @@ public class AppClienteService {
     }
 
     @Transactional(readOnly=true)
-    public PageResponse<CatalogItem> catalog(String search, ProdutoCategoria category,int page,int size){
+    public PageResponse<CatalogItem> catalog(String search, String category,int page,int size){String categoryFilter=CategoriaProdutoService.filtro(category);
         User u=currentUser(); AppClienteConfig config=config(u); requireFeature(config.isCatalogo(),"CATALOG_DISABLED","Catálogo indisponível");
         String q=search==null?"":search.strip().toLowerCase(Locale.ROOT);
         List<CatalogItem> all=stocks.findCurrentCatalogForTenant(EmpresaContext.require(),u.getCondominio().getIdCondominio()).stream()
                 .map(s->s.getProduto()).filter(p->(q.isEmpty()||(p.getNome()!=null&&p.getNome().toLowerCase(Locale.ROOT).contains(q))
                         ||(p.getDescricao()!=null&&p.getDescricao().toLowerCase(Locale.ROOT).contains(q)))
-                        &&(category==null||p.getCategoria()==category)).map(p->catalogItem(p,u.getCondominio(),config.isPromocoes())).toList();
+                        &&(categoryFilter==null||categoryFilter.equals(p.getCategoriaId())||categoryFilter.equalsIgnoreCase(p.getCategoriaNome()))).map(p->catalogItem(p,u.getCondominio(),config.isPromocoes())).toList();
         int from=Math.min(page*size,all.size()),to=Math.min(from+size,all.size());
         return new PageResponse<>(all.subList(from,to),page,size,all.size(),(int)Math.ceil(all.size()/(double)size));
     }
@@ -229,7 +228,7 @@ public class AppClienteService {
     private Order ownedOrder(String id){User u=currentUser();return orders.findOwnedDetail(id,u.getIdUser(),EmpresaContext.require(),u.getCondominio().getIdCondominio()).orElseThrow(()->new ApiBusinessException(HttpStatus.NOT_FOUND,"PURCHASE_NOT_FOUND","Compra não encontrada"));}
     private void requireApproved(Order o){if(o.getStatus()!=OrderStatus.PROCESSED)throw new ApiBusinessException(HttpStatus.CONFLICT,"PURCHASE_NOT_APPROVED","Comprovante disponível somente para compra aprovada");}
     private static void requireFeature(boolean enabled,String code,String msg){if(!enabled)throw new ApiBusinessException(HttpStatus.CONFLICT,code,msg);}
-    private CatalogItem catalogItem(Produto p,com.jefiro.app247.domain.model.Condominio c,boolean promotionsEnabled){PrecoCalculado x=pricing.calcular(p,c,Instant.now());BigDecimal finalPrice=promotionsEnabled?x.precoCalculado():x.precoOriginal();return new CatalogItem(p.getIdProduto(),p.getNome(),p.getDescricao(),p.getFoto(),p.getCategoria(),p.getUnidadeMedida().name(),MoneyPolicy.charged(x.precoOriginal()),MoneyPolicy.charged(finalPrice),!promotionsEnabled||x.promocao()==null?null:new Promotion(x.promocao().getIdPromocao(),x.promocao().getNome(),x.promocao().getTipo().name(),x.promocao().getValor()));}
+    private CatalogItem catalogItem(Produto p,com.jefiro.app247.domain.model.Condominio c,boolean promotionsEnabled){PrecoCalculado x=pricing.calcular(p,c,Instant.now());BigDecimal finalPrice=promotionsEnabled?x.precoCalculado():x.precoOriginal();return new CatalogItem(p.getIdProduto(),p.getNome(),p.getDescricao(),p.getFoto(),p.getCategoriaNome(),p.getUnidadeMedida().name(),MoneyPolicy.charged(x.precoOriginal()),MoneyPolicy.charged(finalPrice),!promotionsEnabled||x.promocao()==null?null:new Promotion(x.promocao().getIdPromocao(),x.promocao().getNome(),x.promocao().getTipo().name(),x.promocao().getValor()));}
     private PurchaseSummary purchaseSummary(Order o){return new PurchaseSummary(o.getIdOrder(),o.getStatus().name(),MoneyPolicy.charged(o.getSubtotal()),MoneyPolicy.charged(o.getDesconto()),MoneyPolicy.charged(o.getTotalCobrado()),o.getCreatedAt(),o.getPaidAt());}
     private PurchaseDetail detail(Order o){return new PurchaseDetail(o.getIdOrder(),o.getStatus().name(),MoneyPolicy.charged(o.getSubtotal()),MoneyPolicy.charged(o.getDesconto()),MoneyPolicy.charged(o.getTotalCobrado()),o.getCreatedAt(),o.getPaidAt(),o.getItems().stream().map(i->new PurchaseItem(i.getId(),i.getProduto().getIdProduto(),i.getCodigoInterno(),i.getCodigoBarras(),i.getNome(),i.getUnidadeMedida().name(),i.getQuantidade(),MoneyPolicy.charged(i.getPrecoOriginal()),MoneyPolicy.charged(i.getPrecoUnitarioAplicado()),i.getTipoPromocao()==null?null:i.getTipoPromocao().name(),i.getValorPromocao(),MoneyPolicy.charged(i.getDescontoCalculado()),MoneyPolicy.charged(i.getSubtotalCalculado()))).toList());}
     private List<RewardResponse> rewardResponses(User u,long balance){Instant now=Instant.now();return rewards.findAvailableForClient(EmpresaContext.require(),u.getCondominio().getIdCondominio(),now).stream().map(r->{long used=redemptions.countByUserIdUserAndRewardId(u.getIdUser(),r.getId());boolean limitReached=used>=r.getLimiteUsoPorUsuario();boolean enough=balance>=r.getCustoPontos();return new RewardResponse(r.getId(),r.getNome(),r.getTipoDesconto().name(),MoneyPolicy.charged(r.getValorDesconto()),r.getCustoPontos(),MoneyPolicy.charged(r.getValorMinimoCompra()),r.getDescontoMaximo()==null?null:MoneyPolicy.charged(r.getDescontoMaximo()),r.getValidade(),enough&&!limitReached,limitReached?"REDEMPTION_LIMIT_REACHED":enough?null:"INSUFFICIENT_POINTS");}).toList();}
