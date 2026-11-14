@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NF-e FICTÍCIA para demonstração e testes. Emitente e produtos inventados; não tem valor fiscal. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe29261111222333000181550010000012351876543214" versao="4.00">
+      <ide>
+        <cUF>29</cUF><cNF>87654321</cNF><natOp>VENDA DE MERCADORIA</natOp><mod>55</mod><serie>1</serie>
+        <nNF>1235</nNF><dhEmi>2026-11-13T15:10:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb>
+      </ide>
+      <emit>
+        <CNPJ>11222333000181</CNPJ><xNome>DISTRIBUIDORA EXEMPLO LTDA</xNome>
+        <enderEmit><xMun>FEIRA DE SANTANA</xMun><UF>BA</UF></enderEmit>
+      </emit>
+      <dest>
+        <CNPJ>24700000000162</CNPJ><xNome>EMPRESA TESTE LTDA</xNome>
+      </dest>
+      <det nItem="1">
+        <prod>
+          <cProd>AGU500</cProd><cEAN>7890000000024</cEAN><xProd>AGUA MINERAL SEM GAS 500ML</xProd><NCM>22011000</NCM><CFOP>5102</CFOP>
+          <uCom>FD</uCom><qCom>3.0000</qCom><vUnCom>14.4000000000</vUnCom><vProd>43.20</vProd>
+          <cEANTrib>7890000000024</cEANTrib><uTrib>FD</uTrib><qTrib>3.0000</qTrib><vUnTrib>14.4000000000</vUnTrib><indTot>1</indTot>
+        </prod>
+        <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+      </det>
+      <det nItem="2">
+        <prod>
+          <cProd>REF350</cProd><cEAN>7890000000017</cEAN><xProd>REFRIGERANTE COLA LATA 350ML</xProd><NCM>22021000</NCM><CFOP>5102</CFOP>
+          <uCom>CX</uCom><qCom>1.0000</qCom><vUnCom>36.0000000000</vUnCom><vProd>36.00</vProd>
+          <cEANTrib>7890000000017</cEANTrib><uTrib>CX</uTrib><qTrib>1.0000</qTrib><vUnTrib>36.0000000000</vUnTrib><indTot>1</indTot>
+        </prod>
+        <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+      </det>
+      <det nItem="3">
+        <prod>
+          <cProd>SUCO1L</cProd><cEAN>7890000000048</cEAN><xProd>SUCO DE UVA INTEGRAL 1L</xProd><NCM>20096100</NCM><CFOP>5102</CFOP>
+          <uCom>UN</uCom><qCom>12.0000</qCom><vUnCom>7.9000000000</vUnCom><vProd>94.80</vProd>
+          <cEANTrib>7890000000048</cEANTrib><uTrib>UN</uTrib><qTrib>12.0000</qTrib><vUnTrib>7.9000000000</vUnTrib><indTot>1</indTot>
+        </prod>
+        <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+      </det>
+      <det nItem="4">
+        <prod>
+          <cProd>DET500</cProd><cEAN>7890000000055</cEAN><xProd>DETERGENTE LIQUIDO NEUTRO 500ML</xProd><NCM>34022000</NCM><CFOP>5102</CFOP>
+          <uCom>UN</uCom><qCom>20.0000</qCom><vUnCom>2.3000000000</vUnCom><vProd>46.00</vProd>
+          <cEANTrib>7890000000055</cEANTrib><uTrib>UN</uTrib><qTrib>20.0000</qTrib><vUnTrib>2.3000000000</vUnTrib><indTot>1</indTot>
+        </prod>
+        <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+      </det>
+      <det nItem="5">
+        <prod>
+          <cProd>CHOC90</cProd><cEAN>7890000000062</cEAN><xProd>CHOCOLATE AO LEITE 90G</xProd><NCM>18063210</NCM><CFOP>5102</CFOP>
+          <uCom>UN</uCom><qCom>15.0000</qCom><vUnCom>4.2000000000</vUnCom><vProd>63.00</vProd>
+          <cEANTrib>7890000000062</cEANTrib><uTrib>UN</uTrib><qTrib>15.0000</qTrib><vUnTrib>4.2000000000</vUnTrib><indTot>1</indTot>
+        </prod>
+        <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+      </det>
+      <total><ICMSTot><vProd>283.00</vProd><vNF>283.00</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+  <protNFe versao="4.00">
+    <infProt><tpAmb>2</tpAmb><chNFe>29261111222333000181550010000012351876543214</chNFe><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt>
+  </protNFe>
+</nfeProc>
