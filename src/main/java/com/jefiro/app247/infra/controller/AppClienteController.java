@@ -2,6 +2,7 @@ package com.jefiro.app247.infra.controller;
 
 import com.jefiro.app247.domain.model.dto.appclient.AppClienteContracts.*;
 import com.jefiro.app247.domain.model.dto.comprovante.ComprovanteDigitalResponse;
+import com.jefiro.app247.domain.model.dto.sugestao.SugestaoProdutoContracts;
 import com.jefiro.app247.infra.service.AppClienteService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -96,6 +97,11 @@ public class AppClienteController {
     @PostMapping("/compras/{id}/suporte")
     public ResponseEntity<SupportResponse> suporte(@PathVariable String id, @Valid @RequestBody SupportRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.support(id, request));
+    }
+
+    @PostMapping("/sugestoes-produto")
+    public ResponseEntity<SugestaoProdutoContracts.SugestaoResponse> sugerirProduto(@Valid @RequestBody SugestaoProdutoContracts.SugestaoRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.sugerirProduto(request));
     }
 
     private static void validatePage(int page, int size) {

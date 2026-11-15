@@ -13,6 +13,7 @@ import com.jefiro.app247.infra.service.comprovante.ComprovanteDigitalService;
 import com.jefiro.app247.infra.service.comprovante.ComprovanteService;
 import com.jefiro.app247.domain.model.dto.comprovante.ComprovanteDigitalResponse;
 import com.jefiro.app247.domain.model.dto.comprovante.ComprovanteRequest;
+import com.jefiro.app247.domain.model.dto.sugestao.SugestaoProdutoContracts;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -58,6 +59,7 @@ public class AppClienteService {
     @Autowired private RewardRedemptionRepository redemptions;
     @Autowired private AppClientePreferenceRepository preferences;
     @Autowired private PurchaseSupportRepository supports;
+    @Autowired private SugestaoProdutoService sugestoes;
     @Autowired private ComprovanteService comprovantes;
     @Autowired private ComprovanteDigitalService comprovantesDigitais;
     @Autowired private StringRedisTemplate redis;
@@ -211,6 +213,11 @@ public class AppClienteService {
         PurchaseSupport s=new PurchaseSupport();s.setEmpresa(u.getEmpresa());s.setUser(u);s.setOrder(o);s.setCategoria(request.categoria());s.setMensagem(request.mensagem());
         s.setProtocolo("SUP-"+DateTimeFormatter.ofPattern("yyyyMMdd").withZone(ZoneOffset.UTC).format(Instant.now())+"-"+randomDigits(6));supports.save(s);
         return new SupportResponse(s.getProtocolo(),s.getStatus());
+    }
+
+    @Transactional
+    public SugestaoProdutoContracts.SugestaoResponse sugerirProduto(SugestaoProdutoContracts.SugestaoRequest request){
+        return sugestoes.registrar(currentUser(),request);
     }
 
     private User currentUser(){
