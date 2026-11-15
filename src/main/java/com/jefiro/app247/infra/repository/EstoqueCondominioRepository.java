@@ -3,6 +3,8 @@ package com.jefiro.app247.infra.repository;
 import com.jefiro.app247.domain.model.EstoqueCondominio;
 import com.jefiro.app247.domain.model.dto.ProdutoCondominioDisponibilidadeResponse;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -38,6 +40,29 @@ public interface EstoqueCondominioRepository extends JpaRepository<EstoqueCondom
             String condominioId, String empresaId);
     List<EstoqueCondominio> findAllByCondominioIdCondominioAndCondominioEmpresaId(
             String condominioId, String empresaId);
+
+    /** Saldo do mercado em páginas, por nome do produto; busca por nome, SKU ou código de barras. */
+    @Query(value = """
+            select e from EstoqueCondominio e join fetch e.produto p
+            where e.condominio.idCondominio=:condominioId and e.condominio.empresa.id=:empresaId
+              and (:busca is null or lower(p.nome) like lower(concat('%',:busca,'%'))
+                   or lower(p.codigoInterno) like lower(concat('%',:busca,'%'))
+                   or exists (select b.id from ProdutoCodigoBarras b
+                              where b.produto=p and b.ativo=true and b.codigoBarras like concat('%',:busca,'%')))
+            order by p.nome asc, e.id asc
+            """,
+            countQuery = """
+            select count(e) from EstoqueCondominio e join e.produto p
+            where e.condominio.idCondominio=:condominioId and e.condominio.empresa.id=:empresaId
+              and (:busca is null or lower(p.nome) like lower(concat('%',:busca,'%'))
+                   or lower(p.codigoInterno) like lower(concat('%',:busca,'%'))
+                   or exists (select b.id from ProdutoCodigoBarras b
+                              where b.produto=p and b.ativo=true and b.codigoBarras like concat('%',:busca,'%')))
+            """)
+    Page<EstoqueCondominio> pesquisarDoCondominio(@Param("condominioId") String condominioId,
+                                                  @Param("empresaId") String empresaId,
+                                                  @Param("busca") String busca,
+                                                  Pageable pageable);
     Optional<EstoqueCondominio> findByCondominioIdCondominioAndProdutoIdProduto(
             String condominioId, String produtoId);
 

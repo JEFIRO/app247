@@ -15,10 +15,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
@@ -152,6 +157,17 @@ public class EstoqueService {
                 .stream().map(EstoqueResponse::new).toList();
     }
 
+    /** Versão paginada de {@link #listarCondominio}; a busca vai para o banco. */
+    @Transactional(readOnly = true)
+    public Page<EstoqueResponse> listarCondominio(String condominioId, String busca, Pageable pageable) {
+        String empresaId = EmpresaContext.require();
+        condominioService.buscarDoTenant(condominioId, empresaId);
+        String termo = busca == null || busca.isBlank() ? null : busca.trim();
+        return estoqueRepository.pesquisarDoCondominio(condominioId, empresaId, termo,
+                        PagePolicy.sanitize(pageable, Sort.unsorted(), Set.of(), "Ordenação de estoque inválida"))
+                .map(EstoqueResponse::new);
+    }
+
     public List<EstoqueResponse> listarGeral() {
         return estoqueRepository.somarPorProdutoDaEmpresa(EmpresaContext.require()).stream()
                 .map(row -> new EstoqueResponse((String) row[0], (String) row[1], (BigDecimal) row[2], true))
@@ -165,6 +181,27 @@ public class EstoqueService {
                 .findAllByEstoqueCondominioIdCondominioAndEstoqueCondominioEmpresaIdOrderByCreatedAtDesc(
                         condominioId, empresaId)
                 .stream().map(MovimentacaoEstoqueResponse::new).toList();
+    }
+
+    /** Versão paginada de {@link #listarMovimentacoes}, com filtro opcional de produto e tipos. */
+    @Transactional(readOnly = true)
+    public Page<MovimentacaoEstoqueResponse> listarMovimentacoes(String condominioId, String produtoId,
+                                                                 Collection<TipoMovimentacaoEstoque> tipos,
+                                                                 Pageable pageable) {
+        String empresaId = EmpresaContext.require();
+        condominioService.buscarDoTenant(condominioId, empresaId);
+        return movimentacaoRepository.pesquisarDoCondominio(condominioId, empresaId, blankToNull(produtoId),
+                        tiposOuTodos(tipos),
+                        PagePolicy.sanitize(pageable, Sort.unsorted(), Set.of(), "Ordenação de movimentações inválida"))
+                .map(MovimentacaoEstoqueResponse::new);
+    }
+
+    static Collection<TipoMovimentacaoEstoque> tiposOuTodos(Collection<TipoMovimentacaoEstoque> tipos) {
+        return tipos == null || tipos.isEmpty() ? EnumSet.allOf(TipoMovimentacaoEstoque.class) : tipos;
+    }
+
+    static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     @Transactional

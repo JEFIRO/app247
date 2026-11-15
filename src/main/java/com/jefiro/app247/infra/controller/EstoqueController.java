@@ -3,21 +3,30 @@ package com.jefiro.app247.infra.controller;
 import com.jefiro.app247.domain.model.dto.ProdutoDisponibilidadeRequest;
 import com.jefiro.app247.domain.model.dto.ProdutoResponse;
 import com.jefiro.app247.domain.model.dto.estoque.*;
+import com.jefiro.app247.domain.model.enum_type.TipoMovimentacaoEstoque;
 import com.jefiro.app247.infra.service.EstoqueService;
 import com.jefiro.app247.infra.service.TerminalRequestAuthorizationService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 public class EstoqueController {
     @Autowired private EstoqueService service;
     @Autowired private TerminalRequestAuthorizationService terminalAuthorization;
 
+    /** Sem {@code page} devolve o mercado inteiro (clientes antigos); com {@code page}, uma página. */
     @GetMapping("/condominios/{condominioId}/estoque")
-    public ResponseEntity<?> listar(@PathVariable String condominioId) {
-        return ResponseEntity.ok(service.listarCondominio(condominioId));
+    public ResponseEntity<?> listar(@PathVariable String condominioId,
+                                    @RequestParam(required = false) Integer page,
+                                    @RequestParam(required = false) String busca,
+                                    Pageable pageable) {
+        if (page == null) return ResponseEntity.ok(service.listarCondominio(condominioId));
+        return ResponseEntity.ok(service.listarCondominio(condominioId, busca, pageable));
     }
     @PostMapping("/condominios/{condominioId}/estoque")
     public ResponseEntity<?> disponibilizar(@PathVariable String condominioId, @RequestBody @Valid EstoqueRequest request) {
@@ -57,7 +66,12 @@ public class EstoqueController {
     }
 
     @GetMapping("/condominios/{condominioId}/estoque/movimentacoes")
-    public ResponseEntity<?> movimentacoes(@PathVariable String condominioId) {
-        return ResponseEntity.ok(service.listarMovimentacoes(condominioId));
+    public ResponseEntity<?> movimentacoes(@PathVariable String condominioId,
+                                           @RequestParam(required = false) Integer page,
+                                           @RequestParam(required = false) String produtoId,
+                                           @RequestParam(required = false) List<TipoMovimentacaoEstoque> tipo,
+                                           Pageable pageable) {
+        if (page == null) return ResponseEntity.ok(service.listarMovimentacoes(condominioId));
+        return ResponseEntity.ok(service.listarMovimentacoes(condominioId, produtoId, tipo, pageable));
     }
 }

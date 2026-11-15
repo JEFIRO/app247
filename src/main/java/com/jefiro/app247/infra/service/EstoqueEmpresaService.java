@@ -103,6 +103,16 @@ public class EstoqueEmpresaService {
                 .stream().map(MovimentacaoEstoqueResponse::new).toList();
     }
 
+    /** Versão paginada de {@link #listarMovimentacoes()}, com filtro opcional de produto e tipos. */
+    @Transactional(readOnly=true)
+    public Page<MovimentacaoEstoqueResponse> listarMovimentacoes(String produtoId,
+            java.util.Collection<TipoMovimentacaoEstoque> tipos, Pageable pageable){
+        return movimentoRepository.pesquisarDaEmpresa(EmpresaContext.require(), EstoqueService.blankToNull(produtoId),
+                        EstoqueService.tiposOuTodos(tipos),
+                        PagePolicy.sanitize(pageable,Sort.unsorted(),Set.of(),"Ordenação de movimentações inválida"))
+                .map(MovimentacaoEstoqueResponse::new);
+    }
+
     private EstoqueEmpresa obterOuCriar(String produtoId){
         String empresaId=EmpresaContext.require();
         var existente=estoqueRepository.findForUpdate(empresaId,produtoId);
