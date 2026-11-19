@@ -23,6 +23,7 @@ REMOTE = {
     "APPROVED": ("processed", "accredited"),
     "REJECTED": ("failed", "rejected"),
     "CANCELLED": ("canceled", "canceled"),
+    "EXPIRED": ("expired", "expired"),
     "REFUNDED": ("refunded", "refunded"),
     "UNKNOWN": ("unknown", "unknown"),
 }
