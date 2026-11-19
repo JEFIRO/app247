@@ -133,9 +133,10 @@ Executar localmente: suba MySQL/Redis com `docker compose -f docker-compose.test
 (`scripts/e2e-terminal-backend.sh:75-88`).
 
 Usuários de teste: a `V23` cria em todo ambiente, inclusive produção, a Empresa Teste, 3 condomínios e 1 ADMIN + 1 USER
-em cada, com senha aleatória (só o hash está no repositório). Localmente, `SPRING_PROFILES_ACTIVE=dev,seed` aplica
-`db/seed-dev/R__usuarios_teste.sql`, que troca a senha por `Teste@123`. O seed vale para o banco apontado por `DB_URL`:
-confira antes e nunca ative o perfil `seed` em ambiente implantado. Detalhes em `24por7_contexto/database.md`.
+em cada, com senha aleatória (só o hash está no repositório). O perfil `seed` (`application-seed.properties`) foi
+removido de propósito em 19/11/2026: nenhum perfil carrega mais `db/seed-dev/`, então não há senha conhecida
+automática para esses usuários — use a recuperação de senha ou crie o usuário local. Detalhes em
+`24por7_contexto/database.md`.
 
 Compose:
 - `deploy/docker-compose.yml`: `app` + `nginx` + `ngrok` + `redis` + `comprovante-service`; banco **externo** via `DB_URL`
