@@ -17,20 +17,19 @@ Legenda de estado usada neste documento:
 
 ## 1. Situação do repositório (crítico — ler primeiro)
 
-| Item | Estado (atualizado em 14/10/2026, após organização dos commits) |
+| Item | Estado (atualizado em 19/11/2026) |
 |---|---|
-| Branch | `master`, à frente de `origin/master` por `f040945`, `fd5ba3b` e pelos commits locais desta sessão (ver `git log origin/master..master`) — **nada enviado** |
-| Outra branch local | `mpChek` (antiga, último commit `73ff4ae`) |
-| Working tree | Todo o código, migrations V20–V22, testes, Compose, E2E e docs foram commitados. Permanece fora de commit apenas `24por7_contexto/.obsidian/workspace.json` (estado da UI do Obsidian) |
+| `master` | Igual a `origin/master` (`07d4b10`, 06/11/2026). Já está **em produção**: os pushes de 20/10 a 06/11 rodaram `test` + `deploy` com sucesso (`gh run list`). O banco implantado tem V1–V23 |
+| Branch de trabalho | `feat/sugestao-produto`, 7 commits à frente do `master` (NF-e, categorias, certificado A1, sugestão de produto, lote/fator), com as migrations **V24–V31** ainda não implantadas (ver `git log master..HEAD`) |
+| Outras branches locais | `feat/nfe-lote-fator`, `feat/comprovante-completo` (já mergeada no PR #1), `feat/usuarios-teste-prod`, `mpChek` (antiga), `backup/antes-remover-coautor` |
 
 Histórico da auditoria inicial: até esta organização, todo o fechamento dos P0 de segurança
 (fronteira HTTP deny-by-default, credencial individual de Terminal, WebSocket autenticado, anti-IDOR,
 recuperação de senha com rate limit, reembolso Point) e as migrations V20–V22 existiam **somente no
 working tree**. Agora estão no commit `869f575` (local).
 
-- `origin/master` ainda termina a cadeia de segurança com `.anyRequest().permitAll()` e só tem as migrations
-  V1–V13. Se algo foi implantado a partir de `origin/master`, o ambiente implantado tem rotas HTTP abertas.
-  Não foi possível verificar o que está de fato rodando na EC2.
+- O alerta antigo sobre `origin/master` com `.anyRequest().permitAll()` e só V1–V13 está superado: o
+  fechamento de segurança e as migrations V14–V23 já foram enviados e implantados.
 - Entrada pública (19/10/2026): ngrok → nginx (`deploy/nginx/`) → app; app e painel do ngrok só em
   `127.0.0.1`. Compose de produção é `deploy/docker-compose.yml` (fonte única); o workflow o envia com
   `deploy/nginx/` para `~/projetos/back-app247` no servidor Oracle e recria app, nginx e ngrok
@@ -38,8 +37,10 @@ working tree**. Agora estão no commit `869f575` (local).
 - Push em `master` dispara `.github/workflows/docker-publish.yml`: o job `test` (`./mvnw test`) roda primeiro e o
   job `deploy` (`needs: test`) faz build da imagem `jefiroo/app247-backend` (Dockerfile usa `-DskipTests`) e
   **deploy automático via SSH na EC2** (`docker compose pull app && up -d`).
-- O push leva V14–V22 ao banco implantado na primeira subida: faça **backup e o preflight da V16 antes**
-  (seção 4 e `backend-pending.md`).
+- O job `test` roda e bloqueia o deploy: run `42187822023` (06/11/2026) → 617 testes, 0 falhas, 0 skipped
+  (Testcontainers MySQL executou no runner); run `41167982590` (31/10/2026) falhou no `test` e o `deploy` não rodou.
+- O próximo push de `feat/sugestao-produto` leva **V24–V31** ao banco implantado. A V28 faz migração de dados e
+  `DROP COLUMN produto.categoria`, e DDL no MySQL não é transacional: **faça backup antes** (seção 12, item 1).
 
 ---
 
@@ -162,8 +163,9 @@ Compose:
 - Multi-tenant reforçado no schema com FKs compostas (`empresa_id`) nos agregados críticos.
 - **Validado (19/11/2026):** `./mvnw test` → 668 testes, 0 falhas, 0 skipped; Testcontainers `mysql:8.4.4`
   "Successfully applied 31 migrations … now at version v31" (`DatabaseBaselineMySqlTest`, 12 testes).
-- **Não verificável:** compatibilidade com o histórico Flyway do(s) banco(s) já implantado(s). Pendência P1
-  de preflight de dados antes da V16 (normalização de CPF/e-mail pode colidir) segue aberta.
+- Banco implantado: V1–V23 aplicadas pelos deploys de 20/10 a 06/11/2026 (a V16 rodou sem quebrar a subida,
+  então o preflight de CPF/e-mail não se aplica mais). V24–V31 ainda não foram aplicadas lá; o histórico
+  Flyway de produção não foi consultado diretamente nesta sessão.
 - Documentos: `database.md` (atual), `database-er.md`, `database-retention.md`. `database-atual.md`,
   `database-melhorias.md`, `banco-de-dados.md` são **históricos** (cadeia antiga).
 
@@ -372,13 +374,27 @@ Corrigidas em 14/10/2026 após verificação no código:
 
 ## 12. Pendências e débitos técnicos (priorizados)
 
-1. **Push e deploy controlados** (P0 operacional): commits locais prontos; antes do push, backup do banco
-   implantado + preflight V16, e confirmar que os Terminais em campo já usam credencial individual
-   (`SELECT id FROM terminal WHERE ativo = 1 AND device_credential_hash IS NULL;` deve vir vazio — a
-   migração legada foi removida em 18/10/2026; Terminal sem credencial precisa de provisionamento manual).
-2. Confirmar a primeira execução do job `test` no GitHub Actions (nunca rodou lá).
-3. **Rotação de secrets** historicamente versionados (externo).
-4. **Preflight V16** e validação do Flyway contra cópia dos bancos implantados.
+1. **Push de `feat/sugestao-produto` (V24–V31)** (P0 operacional): antes do push, backup do banco implantado
+   e as consultas abaixo na produção. A V28 converte `produto.categoria` em `produto_categoria` e remove a
+   coluna; categoria fora do de/para da V28 cai em "Mercearia".
+   ```sql
+   -- deve terminar na versão 23, tudo success = 1
+   SELECT version, success FROM flyway_schema_history ORDER BY installed_rank;
+   -- deve vir vazio (Terminal ativo sem credencial válida)
+   SELECT id FROM terminal
+    WHERE ativo = 1 AND (device_credential_hash IS NULL OR device_credential_revoked_at IS NOT NULL);
+   -- categorias que a V28 vai mandar para "Mercearia"
+   SELECT categoria, COUNT(*) FROM produto
+    WHERE categoria NOT IN ('BEBIDA','SALGADINHOS','PETISCOS','DOCES','CONGELADOS','ALIMENTOS','GRAOS',
+      'MASSAS','ENLATADOS','MATINAIS','TEMPEROS','LIMPEZA','HIGIENE','PADARIA','LATICINIOS','FRUTAS',
+      'VERDURAS','LEGUMES','CARNES','FRIOS','UTILIDADES','PET','INFANTIL','ELETRONICOS','PAPELARIA',
+      'DESCARTAVEIS','OUTROS')
+    GROUP BY categoria;
+   ```
+2. ~~Confirmar a primeira execução do job `test` no GitHub Actions~~ — roda desde 20/10/2026 (seção 1).
+   Pendente menor: atualizar `actions/checkout`/`setup-java` para versões fora do Node 20 (avisos no run).
+3. **Rotação de secrets** historicamente versionados (externo, segue aberto).
+4. ~~Preflight V16~~ — superado: V16 já aplicada em produção.
 5. ~~Perfil `dev`~~ e ~~endpoints de teste ligados por padrão~~ — resolvidos em 14/10/2026.
 6. Opcional: tirar `TestarWebhookMP*` do jar de produção (hoje só não é registrado).
 7. JWT: TTL configurável e decisão sobre refresh/revogação (401 `TOKEN_INVALID` para token inválido feito em 18/10/2026).
@@ -393,8 +409,7 @@ Corrigidas em 14/10/2026 após verificação no código:
 
 ## 13. Próximos passos recomendados
 
-1. Decidir o push: backup + preflight V16 no banco implantado, plano de migração das credenciais dos Terminais,
-   e então `git push origin master` (dispara testes e deploy).
-2. Acompanhar a primeira execução do workflow com o job `test`.
-3. Seguir `24por7_contexto/backend-pending.md`: P1 preflight V16 (script de verificação de CPF/e-mail duplicados
-   antes do deploy) → P3 JWT (TTL configurável) → P2.
+1. Levar `feat/sugestao-produto` ao `master`: backup + consultas da seção 12, item 1, e então o merge/push
+   (dispara testes e deploy). Acompanhar o run e o log de subida do Flyway (V24–V31).
+2. Rotação de secrets (externo).
+3. Seguir `24por7_contexto/backend-pending.md`: P3 JWT (TTL configurável) → P2.
