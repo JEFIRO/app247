@@ -8,6 +8,7 @@ import org.w3c.dom.NodeList;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,10 @@ public class NfeXmlParser {
 
     public record Item(int numero, String codigo, String ean, String descricao, String ncm, String cest,
                        String cfop, String unidade, BigDecimal quantidade, BigDecimal valorUnitario,
-                       BigDecimal valorTotal) {}
+                       BigDecimal valorTotal, List<Lote> lotes) {}
+
+    /** Grupo rastro (NF-e 4.00) ou med (notas antigas): lote, quantidade, fabricação e validade. */
+    public record Lote(String numero, BigDecimal quantidade, LocalDate fabricacao, LocalDate validade) {}
 
     public Nota ler(byte[] xml) {
         Document doc = documento(xml);
@@ -55,7 +59,7 @@ public class NfeXmlParser {
             itens.add(new Item(Integer.parseInt(det.getAttribute("nItem")), texto(prod, "cProd"),
                     gtin(texto(prod, "cEAN")), limitar(texto(prod, "xProd"), 180), texto(prod, "NCM"),
                     texto(prod, "CEST"), texto(prod, "CFOP"), texto(prod, "uCom").toUpperCase(),
-                    decimal(prod, "qCom"), decimal(prod, "vUnCom"), decimal(prod, "vProd")));
+                    decimal(prod, "qCom"), decimal(prod, "vUnCom"), decimal(prod, "vProd"), lotes(prod)));
         }
         if (itens.isEmpty()) throw new IllegalArgumentException("A NF-e não tem itens");
 
@@ -65,6 +69,41 @@ public class NfeXmlParser {
                 primeiroTexto(emit, "CNPJ", "CPF"), limitar(texto(emit, "xNome"), 180), destDoc,
                 total == null ? itens.stream().map(Item::valorTotal).reduce(BigDecimal.ZERO, BigDecimal::add)
                         : decimal(total, "vNF"), itens);
+    }
+
+    /** Lote mal preenchido pelo fornecedor não impede a importação: é ignorado. */
+    private static List<Lote> lotes(Element prod) {
+        List<Lote> lotes = new ArrayList<>();
+        for (String grupo : List.of("rastro", "med")) {
+            for (Node n = prod.getFirstChild(); n != null; n = n.getNextSibling()) {
+                if (!(n instanceof Element el) || !grupo.equals(el.getLocalName())) continue;
+                String numero = texto(el, "nLote");
+                if (numero == null) continue;
+                lotes.add(new Lote(limitar(numero, 20), decimalOpcional(el, "qLote"),
+                        data(texto(el, "dFab")), data(texto(el, "dVal"))));
+            }
+            if (!lotes.isEmpty()) break;
+        }
+        return lotes;
+    }
+
+    private static BigDecimal decimalOpcional(Element pai, String nome) {
+        String valor = texto(pai, nome);
+        try {
+            BigDecimal numero = valor == null ? null : new BigDecimal(valor);
+            return numero == null || numero.signum() <= 0 ? null : numero;
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static LocalDate data(String valor) {
+        if (valor == null) return null;
+        try {
+            return LocalDate.parse(valor.length() > 10 ? valor.substring(0, 10) : valor);
+        } catch (RuntimeException ex) {
+            return null;
+        }
     }
 
     private Document documento(byte[] xml) {

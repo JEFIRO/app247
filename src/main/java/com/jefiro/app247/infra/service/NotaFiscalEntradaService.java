@@ -5,6 +5,7 @@ import com.jefiro.app247.domain.model.auth.User;
 import com.jefiro.app247.domain.model.dto.notafiscal.ChaveAcessoResponse;
 import com.jefiro.app247.domain.model.dto.notafiscal.NotaFiscalEntradaResponse;
 import com.jefiro.app247.domain.model.dto.notafiscal.NotaFiscalItemRequest;
+import com.jefiro.app247.domain.model.dto.notafiscal.ValidadeLoteResponse;
 import com.jefiro.app247.domain.model.enum_type.*;
 import com.jefiro.app247.infra.event.ProdutoCatalogChangedEvent;
 import com.jefiro.app247.infra.repository.*;
@@ -20,6 +21,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
@@ -30,11 +34,12 @@ import java.util.*;
 @Service
 public class NotaFiscalEntradaService {
     private static final long MAX_XML_BYTES = 2 * 1024 * 1024;
-    /** Unidades de embalagem em que a quantidade da nota raramente é a de venda. */
-    private static final Set<String> EMBALAGENS = Set.of("CX", "CXA", "FD", "FDO", "FARDO", "PCT", "PAC",
-            "PACOTE", "DZ", "DZA", "KIT", "EMB", "DP", "BD", "BDJ", "SC", "SACO");
+    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
+    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     @Autowired private NfeXmlParser parser;
+    @Autowired private NotaFiscalEntradaLoteRepository loteRepository;
+    @Autowired private FatorConversaoFornecedorRepository fatorRepository;
     @Autowired private NfeDistribuicaoGateway sefaz;
     @Autowired private NotaFiscalEntradaRepository notaRepository;
     @Autowired private ProdutoRepository produtoRepository;
@@ -137,12 +142,47 @@ public class NotaFiscalEntradaService {
         if (request.fatorConversao() != null) {
             BigDecimal fator = EstoqueEmpresaService.quantidade(request.fatorConversao());
             if (fator.signum() <= 0) throw new IllegalArgumentException("A quantidade por embalagem deve ser maior que zero");
+            if (fator.compareTo(item.getFatorConversao()) != 0) item.setFatorLembrado(false);
             item.setFatorConversao(fator);
+            item.setFatorConfirmado(true);
         }
         precificar(item);
         avaliar(item);
         notaRepository.saveAndFlush(nota);
         return NotaFiscalEntradaResponse.from(nota);
+    }
+
+    /**
+     * Lotes recebidos por NF-e que vencem nos próximos {@code dias} (e os vencidos há até 90 dias).
+     * Por padrão, só de produtos com saldo no estoque central.
+     */
+    @Transactional(readOnly = true)
+    public List<ValidadeLoteResponse> validades(int dias, boolean semEstoque) {
+        if (dias < 0 || dias > 730) throw new IllegalArgumentException("Informe de 0 a 730 dias");
+        String empresaId = EmpresaContext.require();
+        LocalDate hoje = LocalDate.now(FUSO);
+        Map<String, BigDecimal> saldos = new HashMap<>();
+        List<ValidadeLoteResponse> lista = new ArrayList<>();
+        for (NotaFiscalEntradaLote lote : loteRepository.validades(empresaId, hoje.minusDays(90), hoje.plusDays(dias))) {
+            NotaFiscalEntradaItem item = lote.getItem();
+            Produto produto = item.getProduto();
+            BigDecimal saldo = saldos.computeIfAbsent(produto.getIdProduto(), pid -> estoqueRepository
+                    .findByEmpresaIdAndProdutoIdProduto(empresaId, pid)
+                    .map(EstoqueEmpresa::getQuantidade).orElse(BigDecimal.ZERO));
+            if (!semEstoque && saldo.signum() <= 0) continue;
+            long diasParaVencer = java.time.temporal.ChronoUnit.DAYS.between(hoje, lote.getDataValidade());
+            // Um lote só, sem quantidade na nota: vale a entrada inteira do item.
+            BigDecimal recebida = lote.getQuantidade() != null
+                    ? lote.getQuantidade().multiply(item.getFatorConversao()).setScale(3, RoundingMode.HALF_UP)
+                    : item.getLotes().size() == 1 ? item.getQuantidadeEntrada() : null;
+            NotaFiscalEntrada nota = item.getNota();
+            lista.add(new ValidadeLoteResponse(lote.getId(), produto.getIdProduto(), produto.getNome(),
+                    lote.getNumeroLote(), lote.getDataFabricacao(), lote.getDataValidade(), diasParaVencer,
+                    diasParaVencer < 0 ? "VENCIDO" : diasParaVencer <= 30 ? "VENCE_EM_BREVE" : "NO_PRAZO", recebida,
+                    item.getUnidadeMedida().name(), saldo, nota.getId(), nota.getNumero(), nota.getEmitenteNome(),
+                    nota.getProcessedAt()));
+        }
+        return lista;
     }
 
     @Transactional
@@ -180,6 +220,7 @@ public class NotaFiscalEntradaService {
             }
             else atualizarPreco(empresa, produto, item, nota);
             darEntrada(empresa, produto, item, nota, usuario, motivo);
+            lembrarFator(empresa, nota, item);
             item.setStatus(NotaFiscalItemStatus.IMPORTADO);
             item.setMensagem("Entrada de " + item.getQuantidadeEntrada().stripTrailingZeros().toPlainString()
                     + " em " + produto.getNome());
@@ -256,6 +297,25 @@ public class NotaFiscalEntradaService {
         item.setValorUnitario(lido.valorUnitario());
         item.setValorTotal(lido.valorTotal().setScale(2, RoundingMode.HALF_UP));
         item.setUnidadeMedida(unidadeVenda(item.getUnidadeComercial()));
+        fatorRepository.findByEmpresaIdAndEmitenteCnpjAndCodigoFornecedorAndUnidadeComercial(empresa.getId(),
+                        nota.getEmitenteCnpj(), item.getCodigoFornecedor(), item.getUnidadeComercial())
+                .ifPresent(lembrado -> {
+                    item.setFatorConversao(lembrado.getFatorConversao());
+                    item.setFatorConfirmado(true);
+                    item.setFatorLembrado(true);
+                });
+        for (NfeXmlParser.Lote loteLido : lido.lotes()) {
+            NotaFiscalEntradaLote lote = new NotaFiscalEntradaLote();
+            lote.setEmpresa(empresa);
+            lote.setItem(item);
+            lote.setNumeroLote(loteLido.numero());
+            lote.setQuantidade(loteLido.quantidade() == null ? null : loteLido.quantidade().setScale(3, RoundingMode.HALF_UP));
+            lote.setDataFabricacao(loteLido.fabricacao());
+            lote.setDataValidade(loteLido.validade());
+            item.getLotes().add(lote);
+        }
+        item.getLotes().sort(Comparator.comparing(NotaFiscalEntradaLote::getDataValidade,
+                Comparator.nullsLast(Comparator.naturalOrder())));
         String codigoInterno = codigoInterno(nota.getEmitenteCnpj(), item.getCodigoFornecedor());
         Optional<Produto> produto = item.getEan() == null ? Optional.empty()
                 : barcodeRepository.findByEmpresaIdAndCodigoBarrasAndAtivoTrue(empresa.getId(), item.getEan())
@@ -282,21 +342,38 @@ public class NotaFiscalEntradaService {
             if (item.getProduto() == null) pendencia = "Escolha o produto do catálogo";
         } else {
             if (item.getNomeProduto() == null || item.getNomeProduto().isBlank()) pendencia = "Informe o nome do produto";
-            else if (item.getPrecoVenda() == null) pendencia = "Informe o preço de venda";
+            else if (item.getPrecoVenda() == null) pendencia = item.isAguardandoFator()
+                    ? "Informe quantas unidades vêm em cada " + item.getUnidadeComercial() + " ou o preço de venda"
+                    : "Informe o preço de venda";
             else if (item.getCategoria() == null) pendencia = "Escolha a categoria";
         }
         if (pendencia != null) {
             item.setStatus(NotaFiscalItemStatus.PENDENTE);
             item.setMensagem(pendencia);
-        } else if (EMBALAGENS.contains(item.getUnidadeComercial())
-                && item.getFatorConversao().compareTo(BigDecimal.ONE) == 0) {
+        } else if (loteVencido(item).isPresent()) {
+            NotaFiscalEntradaLote lote = loteVencido(item).get();
+            item.setStatus(NotaFiscalItemStatus.AVISO);
+            item.setMensagem("Lote " + lote.getNumeroLote() + " vencido em " + DATA.format(lote.getDataValidade()));
+        } else if (item.isAguardandoFator()) {
             item.setStatus(NotaFiscalItemStatus.AVISO);
             item.setMensagem("Nota em " + item.getUnidadeComercial() + ": confira quantas unidades vêm em cada embalagem");
         } else {
             item.setStatus(NotaFiscalItemStatus.PRONTO);
-            item.setMensagem(item.getAcao() == NotaFiscalItemAcao.VINCULAR
-                    ? "Soma ao estoque de " + item.getProduto().getNome() + mudancaDePreco(item) : "Produto novo");
+            String lembrado = item.isFatorLembrado()
+                    ? " · " + item.getFatorConversao().stripTrailingZeros().toPlainString() + " por "
+                            + item.getUnidadeComercial() + ", como na última nota"
+                    : "";
+            item.setMensagem((item.getAcao() == NotaFiscalItemAcao.VINCULAR
+                    ? "Soma ao estoque de " + item.getProduto().getNome() + mudancaDePreco(item) : "Produto novo")
+                    + lembrado);
         }
+    }
+
+    private static Optional<NotaFiscalEntradaLote> loteVencido(NotaFiscalEntradaItem item) {
+        LocalDate hoje = LocalDate.now(FUSO);
+        return item.getLotes().stream()
+                .filter(l -> l.getDataValidade() != null && l.getDataValidade().isBefore(hoje))
+                .findFirst();
     }
 
     private static void usarMargem(NotaFiscalEntradaItem item) {
@@ -307,7 +384,8 @@ public class NotaFiscalEntradaService {
     /**
      * Preço pela margem da categoria sobre o custo de uma unidade. Item novo usa a categoria escolhida;
      * item vinculado usa a do produto e, com a regra "não reduzir" da Empresa, custo menor mantém o preço.
-     * Preço digitado na revisão não é recalculado.
+     * Preço digitado na revisão não é recalculado. Em caixa ou fardo sem as unidades por embalagem o
+     * custo é o da embalagem inteira: a margem espera o fator (o vinculado mantém o preço atual).
      */
     private void precificar(NotaFiscalEntradaItem item) {
         boolean vincular = item.getAcao() == NotaFiscalItemAcao.VINCULAR;
@@ -316,8 +394,10 @@ public class NotaFiscalEntradaService {
         CategoriaProduto categoria = vincular
                 ? (item.getProduto() == null ? null : item.getProduto().getCategoria())
                 : item.getCategoria();
-        BigDecimal sugerido = CategoriaProdutoService.precoComMargem(item.getCustoUnitarioVenda(),
-                categoria == null ? null : categoria.getMargemPercentual());
+        BigDecimal sugerido = item.isAguardandoFator()
+                ? (vincular ? item.getPrecoAtual() : null)
+                : CategoriaProdutoService.precoComMargem(item.getCustoUnitarioVenda(),
+                        categoria == null ? null : categoria.getMargemPercentual());
         if (sugerido != null && vincular && item.getPrecoAtual() != null && item.getEmpresa().isNaoReduzirPreco()
                 && sugerido.compareTo(item.getPrecoAtual()) < 0) {
             sugerido = item.getPrecoAtual();
@@ -388,6 +468,26 @@ public class NotaFiscalEntradaService {
         eventPublisher.publishEvent(new ProdutoCatalogChangedEvent(
                 produto.getIdProduto(), ProdutoCatalogChangeReason.PRODUCT_CREATED, Set.of()));
         return produto;
+    }
+
+    /** Guarda as unidades por embalagem confirmadas para a próxima nota deste fornecedor. */
+    private void lembrarFator(Empresa empresa, NotaFiscalEntrada nota, NotaFiscalEntradaItem item) {
+        if (!item.isFatorConfirmado() || (!item.isEmbalagem() && item.getFatorConversao().compareTo(BigDecimal.ONE) == 0)) {
+            return;
+        }
+        FatorConversaoFornecedor memoria = fatorRepository
+                .findByEmpresaIdAndEmitenteCnpjAndCodigoFornecedorAndUnidadeComercial(empresa.getId(),
+                        nota.getEmitenteCnpj(), item.getCodigoFornecedor(), item.getUnidadeComercial())
+                .orElseGet(() -> {
+                    FatorConversaoFornecedor novo = new FatorConversaoFornecedor();
+                    novo.setEmpresa(empresa);
+                    novo.setEmitenteCnpj(nota.getEmitenteCnpj());
+                    novo.setCodigoFornecedor(item.getCodigoFornecedor());
+                    novo.setUnidadeComercial(item.getUnidadeComercial());
+                    return novo;
+                });
+        memoria.setFatorConversao(item.getFatorConversao());
+        fatorRepository.save(memoria);
     }
 
     private void darEntrada(Empresa empresa, Produto produto, NotaFiscalEntradaItem item,

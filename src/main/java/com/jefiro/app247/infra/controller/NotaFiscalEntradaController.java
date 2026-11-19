@@ -3,6 +3,7 @@ package com.jefiro.app247.infra.controller;
 import com.jefiro.app247.domain.model.dto.notafiscal.ChaveAcessoResponse;
 import com.jefiro.app247.domain.model.dto.notafiscal.NotaFiscalEntradaResponse;
 import com.jefiro.app247.domain.model.dto.notafiscal.NotaFiscalItemRequest;
+import com.jefiro.app247.domain.model.dto.notafiscal.ValidadeLoteResponse;
 import com.jefiro.app247.infra.service.NotaFiscalEntradaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -11,11 +12,20 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 
 @RestController
 @RequestMapping("/estoque-empresa/notas-fiscais")
 public class NotaFiscalEntradaController {
     @Autowired private NotaFiscalEntradaService service;
+
+    /** Lotes recebidos por NF-e perto de vencer (ou vencidos há pouco). */
+    @GetMapping("/validades")
+    public ResponseEntity<List<ValidadeLoteResponse>> validades(
+            @RequestParam(defaultValue = "60") int dias,
+            @RequestParam(defaultValue = "false") boolean semEstoque) {
+        return ResponseEntity.ok(service.validades(dias, semEstoque));
+    }
 
     @GetMapping("/chave/{chave}")
     public ResponseEntity<ChaveAcessoResponse> consultarChave(@PathVariable String chave) {

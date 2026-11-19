@@ -146,7 +146,11 @@ Compose:
 
 ## 4. Banco de dados e migrations
 
-- Diretório: `src/main/resources/db/migration`, **V1 a V23**.
+- Diretório: `src/main/resources/db/migration`, **V1 a V31** (19/11/2026). V24–V31 (NF-e, certificado A1, categorias
+  com margem, lotes/validade, fator por fornecedor, sugestão de produto) estão só na branch `feat/sugestao-produto`;
+  `origin/master` vai até V23. V29/V30 foram criadas depois da V31 (commitada antes): um banco local que já aplicou
+  V31 sem elas falha na validação do Flyway (`outOfOrder` desligado) — recrie ou ajuste esse banco local.
+  Entrada por NF-e documentada em `24por7_contexto/nota-fiscal-entrada.md`.
   `V1__core_tenant` … `V19__order_price_payment_attempt_and_terminal_authorization`,
   `V20__terminal_device_credentials`, `V21__customer_terminal_link`, `V22__point_refund_and_loyalty_reversal`.
 - V20–V22 foram commitadas localmente em `869f575`; `origin/master` tem apenas V1–V13 (o próximo deploy aplica V14–V22).
@@ -156,8 +160,8 @@ Compose:
 - Tipos: dinheiro `DECIMAL(15,6)` + `BigDecimal` (`financial-rules.md`), UUID como `VARCHAR`/`String`,
   tempo em UTC (`hibernate.jdbc.time_zone=UTC`, `connectionTimeZone=UTC`).
 - Multi-tenant reforçado no schema com FKs compostas (`empresa_id`) nos agregados críticos.
-- **Validado:** `DatabaseBaselineMySqlTest` (12 testes) aplicou as 22 migrations em `mysql:8.4.4` via Testcontainers
-  ("Successfully applied 22 migrations … now at version v22").
+- **Validado (19/11/2026):** `./mvnw test` → 668 testes, 0 falhas, 0 skipped; Testcontainers `mysql:8.4.4`
+  "Successfully applied 31 migrations … now at version v31" (`DatabaseBaselineMySqlTest`, 12 testes).
 - **Não verificável:** compatibilidade com o histórico Flyway do(s) banco(s) já implantado(s). Pendência P1
   de preflight de dados antes da V16 (normalização de CPF/e-mail pode colidir) segue aberta.
 - Documentos: `database.md` (atual), `database-er.md`, `database-retention.md`. `database-atual.md`,

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NF-e FICTÍCIA para demonstração e testes, com lote e validade (grupo rastro). Não tem valor fiscal. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe29261111222333000181550010000012381876543232" versao="4.00">
+      <ide>
+        <cUF>29</cUF><cNF>87654323</cNF><natOp>VENDA DE MERCADORIA</natOp><mod>55</mod><serie>1</serie>
+        <nNF>1238</nNF><dhEmi>2026-11-14T10:00:00-03:00</dhEmi><tpNF>1</tpNF><tpAmb>2</tpAmb>
+      </ide>
+      <emit>
+        <CNPJ>11222333000181</CNPJ><xNome>DISTRIBUIDORA EXEMPLO LTDA</xNome>
+        <enderEmit><xMun>FEIRA DE SANTANA</xMun><UF>BA</UF></enderEmit>
+      </emit>
+      <dest>
+        <CNPJ>24700000000162</CNPJ><xNome>EMPRESA TESTE LTDA</xNome>
+      </dest>
+      <det nItem="1">
+        <prod>
+          <cProd>AGU500</cProd><cEAN>7890000000024</cEAN><xProd>AGUA MINERAL SEM GAS 500ML</xProd><NCM>22011000</NCM><CFOP>5102</CFOP>
+          <uCom>FD</uCom><qCom>2.0000</qCom><vUnCom>24.0000000000</vUnCom><vProd>48.00</vProd>
+          <cEANTrib>7890000000024</cEANTrib><uTrib>FD</uTrib><qTrib>2.0000</qTrib><vUnTrib>24.0000000000</vUnTrib><indTot>1</indTot>
+          <rastro><nLote>L2611A</nLote><qLote>1.000</qLote><dFab>2026-11-10</dFab><dVal>2027-05-10</dVal></rastro><rastro><nLote>L2611B</nLote><qLote>1.000</qLote><dFab>2026-07-20</dFab><dVal>2027-01-20</dVal></rastro>
+        </prod>
+        <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+      </det>
+      <det nItem="2">
+        <prod>
+          <cProd>REF350</cProd><cEAN>7890000000017</cEAN><xProd>REFRIGERANTE COLA LATA 350ML</xProd><NCM>22021000</NCM><CFOP>5102</CFOP>
+          <uCom>CX</uCom><qCom>2.0000</qCom><vUnCom>42.0000000000</vUnCom><vProd>84.00</vProd>
+          <cEANTrib>7890000000017</cEANTrib><uTrib>CX</uTrib><qTrib>2.0000</qTrib><vUnTrib>42.0000000000</vUnTrib><indTot>1</indTot>
+          <rastro><nLote>R1102</nLote><qLote>2.000</qLote><dFab>2026-06-05</dFab><dVal>2026-12-05</dVal></rastro>
+        </prod>
+        <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+      </det>
+      <det nItem="3">
+        <prod>
+          <cProd>BOMB20</cProd><cEAN>7890000000093</cEAN><xProd>BOMBOM RECHEADO 20G</xProd><NCM>18069000</NCM><CFOP>5102</CFOP>
+          <uCom>UN</uCom><qCom>30.0000</qCom><vUnCom>1.0000000000</vUnCom><vProd>30.00</vProd>
+          <cEANTrib>7890000000093</cEANTrib><uTrib>UN</uTrib><qTrib>30.0000</qTrib><vUnTrib>1.0000000000</vUnTrib><indTot>1</indTot>
+          <rastro><nLote>B0901</nLote><dFab>2026-05-01</dFab><dVal>2026-11-01</dVal></rastro>
+        </prod>
+        <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+      </det>
+      <det nItem="4">
+        <prod>
+          <cProd>SALQJ</cProd><cEAN>7890000000086</cEAN><xProd>SALGADINHO DE QUEIJO 45G</xProd><NCM>19059090</NCM><CFOP>5102</CFOP>
+          <uCom>UN</uCom><qCom>20.0000</qCom><vUnCom>3.1000000000</vUnCom><vProd>62.00</vProd>
+          <cEANTrib>7890000000086</cEANTrib><uTrib>UN</uTrib><qTrib>20.0000</qTrib><vUnTrib>3.1000000000</vUnTrib><indTot>1</indTot>
+        </prod>
+        <imposto><ICMS><ICMSSN102><orig>0</orig><CSOSN>102</CSOSN></ICMSSN102></ICMS></imposto>
+      </det>
+      <total><ICMSTot><vProd>224.00</vProd><vNF>224.00</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+  <protNFe versao="4.00">
+    <infProt><tpAmb>2</tpAmb><chNFe>29261111222333000181550010000012381876543232</chNFe><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt>
+  </protNFe>
+</nfeProc>

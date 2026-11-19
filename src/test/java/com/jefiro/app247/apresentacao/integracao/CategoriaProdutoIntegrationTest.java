@@ -100,9 +100,11 @@ class CategoriaProdutoIntegrationTest extends IntegracaoBase {
         JsonNode nota = corpo(enviarXml());
         String id = nota.get("id").asText();
         JsonNode refri = nota.get("itens").get(0);
-        // Caixa de 36,00 tratada como 1 unidade até informar o fator.
-        assertThat(refri.get("precoVenda").decimalValue()).isEqualByComparingTo("46.80");
-        assertThat(refri.get("precoAutomatico").asBoolean()).isTrue();
+        // Caixa sem as unidades por embalagem: a margem espera o fator (36,00 não é custo de uma lata).
+        assertThat(refri.get("embalagem").asBoolean()).isTrue();
+        assertThat(refri.path("precoVenda").isNull() || refri.path("precoVenda").isMissingNode()).isTrue();
+        assertThat(refri.get("mensagem").asText()).contains("unidades vêm em cada CX");
+        assertThat(nota.get("naoReduzirPreco").asBoolean()).isTrue();
         // Água: custo 1,20 + 30% = 1,60, menor que os 3,00 atuais; a regra mantém 3,00.
         JsonNode itemAgua = nota.get("itens").get(1);
         assertThat(itemAgua.get("precoAtual").decimalValue()).isEqualByComparingTo("3.00");
@@ -111,7 +113,14 @@ class CategoriaProdutoIntegrationTest extends IntegracaoBase {
         assertThat(nota.get("itens").get(2).get("categoria").asText()).isEqualTo("Doces");
         assertThat(nota.get("itens").get(2).get("status").asText()).isEqualTo("PENDENTE");
 
-        // Caixa com 12: custo da unidade 3,00 + 30% = 3,90.
+        // Vinculada a um produto do catálogo, a caixa sem fator mantém o preço atual (não vira 36,00 + 30%).
+        ajustar(id, refri.get("id").asText(),
+                "{\"acao\":\"VINCULAR\",\"produtoId\":\"" + agua.getIdProduto() + "\"}")
+                .andExpect(jsonPath("$.itens[0].precoAtual").value(3.0))
+                .andExpect(jsonPath("$.itens[0].precoVenda").value(3.0))
+                .andExpect(jsonPath("$.itens[0].status").value("AVISO"));
+
+        // Caixa com 12: custo da unidade 3,00 + 30% = 3,90 (sobe acima dos 3,00 atuais).
         ajustar(id, refri.get("id").asText(), "{\"fatorConversao\":12}")
                 .andExpect(jsonPath("$.itens[0].precoVenda").value(3.9))
                 .andExpect(jsonPath("$.itens[0].status").value("PRONTO"));
