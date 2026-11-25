@@ -17,10 +17,10 @@ Legenda de estado usada neste documento:
 
 ## 1. Situação do repositório (crítico — ler primeiro)
 
-| Item | Estado (atualizado em 19/11/2026) |
+| Item | Estado (atualizado em 25/11/2026) |
 |---|---|
-| `master` | Igual a `origin/master` (`07d4b10`, 06/11/2026). Já está **em produção**: os pushes de 20/10 a 06/11 rodaram `test` + `deploy` com sucesso (`gh run list`). O banco implantado tem V1–V23 |
-| Branch de trabalho | `feat/sugestao-produto`, 7 commits à frente do `master` (NF-e, categorias, certificado A1, sugestão de produto, lote/fator), com as migrations **V24–V31** ainda não implantadas (ver `git log master..HEAD`) |
+| `master` | Igual a `origin/master` (`3643981`, 25/11/2026). Já está **em produção**: run `45676622727` (`test` + `deploy` com sucesso). O banco implantado tem V1–V31 |
+| Branch de trabalho | `feat/sugestao-produto` foi mergeada no `master` em 25/11/2026 (NF-e, categorias, certificado A1, sugestão de produto, lote/fator) e está implantada |
 | Outras branches locais | `feat/nfe-lote-fator`, `feat/comprovante-completo` (já mergeada no PR #1), `feat/usuarios-teste-prod`, `mpChek` (antiga), `backup/antes-remover-coautor` |
 
 Histórico da auditoria inicial: até esta organização, todo o fechamento dos P0 de segurança
@@ -39,8 +39,11 @@ working tree**. Agora estão no commit `869f575` (local).
   **deploy automático via SSH na EC2** (`docker compose pull app && up -d`).
 - O job `test` roda e bloqueia o deploy: run `42187822023` (06/11/2026) → 617 testes, 0 falhas, 0 skipped
   (Testcontainers MySQL executou no runner); run `41167982590` (31/10/2026) falhou no `test` e o `deploy` não rodou.
-- O próximo push de `feat/sugestao-produto` leva **V24–V31** ao banco implantado. A V28 faz migração de dados e
-  `DROP COLUMN produto.categoria`, e DDL no MySQL não é transacional: **faça backup antes** (seção 12, item 1).
+- Deploy de 25/11/2026 (run `45676622727`): `test` passou e o Flyway aplicou V24–V31 em 1,7 s ("now at version v31").
+  Backup anterior em `~/backups/app247-pre-v24-20261125-182943.sql.gz` na VM (restauração testada num MySQL 8.4
+  temporário). O banco de produção é MySQL `26.10.0-cloud`; Flyway avisa que só verificou até 8.1, sem efeito até aqui.
+- `CERTIFICADO_DIGITAL_KEY` e `NFE_SEFAZ_*` são repassadas por `deploy/docker-compose.yml`; a chave está no `.env` do
+  servidor desde 25/11/2026. Sem cópia dela, os certificados A1 cadastrados ficam ilegíveis.
 
 ---
 
@@ -149,8 +152,8 @@ Compose:
 ## 4. Banco de dados e migrations
 
 - Diretório: `src/main/resources/db/migration`, **V1 a V31** (19/11/2026). V24–V31 (NF-e, certificado A1, categorias
-  com margem, lotes/validade, fator por fornecedor, sugestão de produto) estão só na branch `feat/sugestao-produto`;
-  `origin/master` vai até V23. V29/V30 foram criadas depois da V31 (commitada antes): um banco local que já aplicou
+  com margem, lotes/validade, fator por fornecedor, sugestão de produto) estão no `master` e em produção desde
+  25/11/2026. V29/V30 foram criadas depois da V31 (commitada antes): um banco local que já aplicou
   V31 sem elas falha na validação do Flyway (`outOfOrder` desligado) — recrie ou ajuste esse banco local.
   Entrada por NF-e documentada em `24por7_contexto/nota-fiscal-entrada.md`.
   `V1__core_tenant` … `V19__order_price_payment_attempt_and_terminal_authorization`,
@@ -165,8 +168,9 @@ Compose:
 - **Validado (19/11/2026):** `./mvnw test` → 668 testes, 0 falhas, 0 skipped; Testcontainers `mysql:8.4.4`
   "Successfully applied 31 migrations … now at version v31" (`DatabaseBaselineMySqlTest`, 12 testes).
 - Banco implantado: V1–V23 aplicadas pelos deploys de 20/10 a 06/11/2026 (a V16 rodou sem quebrar a subida,
-  então o preflight de CPF/e-mail não se aplica mais). V24–V31 ainda não foram aplicadas lá; o histórico
-  Flyway de produção não foi consultado diretamente nesta sessão.
+  então o preflight de CPF/e-mail não se aplica mais). V24–V31 aplicadas em 25/11/2026; histórico Flyway de
+  produção conferido (V1–V31, todas `success = 1`). A V28 levou os 151 produtos às categorias por Empresa sem nenhum
+  cair em "Mercearia" por falta de de/para.
 - Documentos: `database.md` (atual), `database-er.md`, `database-retention.md`. `database-atual.md`,
   `database-melhorias.md`, `banco-de-dados.md` são **históricos** (cadeia antiga).
 
@@ -375,23 +379,10 @@ Corrigidas em 14/10/2026 após verificação no código:
 
 ## 12. Pendências e débitos técnicos (priorizados)
 
-1. **Push de `feat/sugestao-produto` (V24–V31)** (P0 operacional): antes do push, backup do banco implantado
-   e as consultas abaixo na produção. A V28 converte `produto.categoria` em `produto_categoria` e remove a
-   coluna; categoria fora do de/para da V28 cai em "Mercearia".
-   ```sql
-   -- deve terminar na versão 23, tudo success = 1
-   SELECT version, success FROM flyway_schema_history ORDER BY installed_rank;
-   -- deve vir vazio (Terminal ativo sem credencial válida)
-   SELECT id FROM terminal
-    WHERE ativo = 1 AND (device_credential_hash IS NULL OR device_credential_revoked_at IS NOT NULL);
-   -- categorias que a V28 vai mandar para "Mercearia"
-   SELECT categoria, COUNT(*) FROM produto
-    WHERE categoria NOT IN ('BEBIDA','SALGADINHOS','PETISCOS','DOCES','CONGELADOS','ALIMENTOS','GRAOS',
-      'MASSAS','ENLATADOS','MATINAIS','TEMPEROS','LIMPEZA','HIGIENE','PADARIA','LATICINIOS','FRUTAS',
-      'VERDURAS','LEGUMES','CARNES','FRIOS','UTILIDADES','PET','INFANTIL','ELETRONICOS','PAPELARIA',
-      'DESCARTAVEIS','OUTROS')
-    GROUP BY categoria;
-   ```
+1. ~~Push de `feat/sugestao-produto` (V24–V31)~~ — feito em 25/11/2026 com backup e pré-checagem. Na pré-checagem,
+   2 Terminais ativos sem credencial ("Central 1" e "Atendimento central", Condominio Teste 1, nunca pareados) foram
+   desativados direto no banco (`ativo = 0`, sem AuditLog; `status`/`lifecycle_state` ficaram como estavam).
+   Pendente: liberar o Flutter admin que lê `categoria` como nome ("Bebidas") e `categoriaId`.
 2. ~~Confirmar a primeira execução do job `test` no GitHub Actions~~ — roda desde 20/10/2026 (seção 1).
    Pendente menor: atualizar `actions/checkout`/`setup-java` para versões fora do Node 20 (avisos no run).
 3. **Rotação de secrets** historicamente versionados (externo, segue aberto).
@@ -410,7 +401,7 @@ Corrigidas em 14/10/2026 após verificação no código:
 
 ## 13. Próximos passos recomendados
 
-1. Levar `feat/sugestao-produto` ao `master`: backup + consultas da seção 12, item 1, e então o merge/push
-   (dispara testes e deploy). Acompanhar o run e o log de subida do Flyway (V24–V31).
+1. Liberar o Flutter admin compatível com as categorias por Empresa e validar em produção: compra no Terminal,
+   listagem de produtos/categorias e upload de XML de NF-e.
 2. Rotação de secrets (externo).
 3. Seguir `24por7_contexto/backend-pending.md`: P3 JWT (TTL configurável) → P2.
