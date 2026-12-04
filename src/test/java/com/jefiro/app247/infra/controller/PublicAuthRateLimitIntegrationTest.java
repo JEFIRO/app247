@@ -178,7 +178,7 @@ class PublicAuthRateLimitIntegrationTest {
 
     private static String onboarding() {
         String id = UUID.randomUUID().toString().substring(0, 8);
-        String cnpj = String.format("%014d", ThreadLocalRandom.current().nextLong(1L, 99_999_999_999_999L));
+        String cnpj = randomCnpj();
         return """
                 {"gestor":{"nome":"Gestor","sobrenome":"Rate","email":"gestor-%s@example.test","senha":"senha-123",
                            "cpf":"%s","telefone":"75999999999"},
@@ -202,6 +202,26 @@ class PublicAuthRateLimitIntegrationTest {
     private static String randomIp() {
         ThreadLocalRandom r = ThreadLocalRandom.current();
         return "10." + r.nextInt(256) + "." + r.nextInt(256) + "." + r.nextInt(1, 255);
+    }
+
+    /** CNPJ aleatório com dígitos verificadores corretos. */
+    private static String randomCnpj() {
+        String base = String.format("%012d", ThreadLocalRandom.current().nextLong(1L, 999_999_999_999L));
+        String d12 = base + DocumentoBrTestDigits.cnpj(base);
+        return d12 + DocumentoBrTestDigits.cnpj(d12);
+    }
+
+    private static final class DocumentoBrTestDigits {
+        static int cnpj(String prefix) {
+            int sum = 0;
+            int weight = 2;
+            for (int i = prefix.length() - 1; i >= 0; i--) {
+                sum += (prefix.charAt(i) - '0') * weight;
+                weight = weight == 9 ? 2 : weight + 1;
+            }
+            int remainder = sum % 11;
+            return remainder < 2 ? 0 : 11 - remainder;
+        }
     }
 
     /** CPF com dígitos verificadores válidos, para passar por CpfService.requireValid. */

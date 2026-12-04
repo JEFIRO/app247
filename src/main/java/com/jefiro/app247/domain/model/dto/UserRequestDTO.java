@@ -1,6 +1,7 @@
 package com.jefiro.app247.domain.model.dto;
 
 
+import com.jefiro.app247.infra.validation.CpfValido;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.jefiro.app247.domain.model.auth.Endereco;
 import com.jefiro.app247.domain.model.auth.RoleUser;
@@ -32,6 +33,7 @@ public record UserRequestDTO(
                 regexp = "\\d{11}",
                 message = "CPF deve conter 11 dígitos numéricos"
         )
+        @CpfValido
         String cpf,
 
         @Size(max = 20, message = "Telefone deve ter no máximo 20 caracteres")

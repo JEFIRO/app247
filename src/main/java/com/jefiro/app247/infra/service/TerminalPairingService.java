@@ -155,7 +155,8 @@ public class TerminalPairingService {
                     terminal.getIdTerminal(), null,
                     Map.of("serialNumber", terminal.getSerialNumber(), "credentialVersion", credential.version()),
                     Map.of());
-            return TerminalPairingClaimResponse.paired(new TerminalActivationResponse(terminal), credential);
+            return TerminalPairingClaimResponse.paired(new TerminalActivationResponse(terminal), credential,
+                    terminal.getNome(), terminal.getCondominio().getNome());
         });
     }
 

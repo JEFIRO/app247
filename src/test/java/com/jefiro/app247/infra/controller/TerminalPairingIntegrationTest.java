@@ -95,6 +95,8 @@ class TerminalPairingIntegrationTest {
         assertThat(paired.get("status").asText()).isEqualTo("PAIRED");
         assertThat(paired.get("terminalId").asText()).isEqualTo(terminal.getIdTerminal());
         assertThat(paired.get("activated").asBoolean()).isTrue();
+        assertThat(paired.get("terminalNome").asText()).isEqualTo(terminal.getNome());
+        assertThat(paired.get("condominioNome").asText()).isEqualTo(terminal.getCondominio().getNome());
         String credential = paired.get("credential").asText();
         assertThat(credential).startsWith("tdc_");
 

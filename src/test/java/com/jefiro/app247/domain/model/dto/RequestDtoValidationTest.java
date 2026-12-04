@@ -24,8 +24,10 @@ class RequestDtoValidationTest {
         assertThat(invalid(new CondominioRequest(" ", null, null))).contains("nome");
         assertThat(invalid(new CondominioRequest("Res", "123", null))).contains("cnpj");
         assertThat(invalid(new CondominioRequest("Res", "", ENDERECO))).isEmpty();
-        assertThat(invalid(new CondominioRequest("Res", "12.345.678/0001-90", ENDERECO))).isEmpty();
-        assertThat(invalid(new CondominioRequest("Res", "12345678000190", null))).isEmpty();
+        assertThat(invalid(new CondominioRequest("Res", "11.222.333/0001-81", ENDERECO))).isEmpty();
+        assertThat(invalid(new CondominioRequest("Res", "11222333000181", null))).isEmpty();
+        // 14 números com dígito verificador errado não passam.
+        assertThat(invalid(new CondominioRequest("Res", "12345678000190", null))).contains("cnpj");
     }
 
     @Test

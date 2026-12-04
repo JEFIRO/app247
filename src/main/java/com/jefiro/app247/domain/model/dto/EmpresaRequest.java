@@ -1,5 +1,6 @@
 package com.jefiro.app247.domain.model.dto;
 
+import com.jefiro.app247.infra.validation.CnpjValido;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -20,6 +21,7 @@ public record EmpresaRequest(
                 regexp = "\\d{14}",
                 message = "CNPJ deve conter exatamente 14 números"
         )
+        @CnpjValido
         String cnpj,
 
         @NotBlank(message = "E-mail é obrigatório")
