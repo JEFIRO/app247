@@ -90,6 +90,7 @@ public class UserService {
 
             String token = tokenService.generateToken(user);
 
+            registrarLogin(user);
             return new AuthResponse(
                     token,
                     new UserResponseDTO(user)
@@ -98,6 +99,12 @@ public class UserService {
         } catch (BadCredentialsException e) {
             throw new InvalidPasswordException("CPF ou senha inválidos");
         }
+    }
+
+    private void registrarLogin(User user) {
+        java.time.Instant agora = java.time.Instant.now();
+        repository.registrarLogin(user.getIdUser(), agora);
+        user.setUltimoLogin(agora);
     }
 
     public AuthResponse loginAdmin(AuthDTO auth) {
@@ -120,6 +127,7 @@ public class UserService {
 
             String token = tokenService.generateToken(user);
 
+            registrarLogin(user);
             return new AuthResponse(
                     token,
                     new UserResponseDTO(user)

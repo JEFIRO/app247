@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "comprovante-service",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "EVOLUTION_API_URL=http://127.0.0.1:9",
+        "EVOLUTION_API_KEY=sem-envio",
+        "COMPROVANTE_LOGO_PATH=/home/jefiro/PycharmProjects/ComprovanteService/logo.png",
+        "COMPROVANTE_INTERNAL_TOKEN=",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "/home/jefiro/PycharmProjects/ComprovanteService/.venv/bin/uvicorn",
+        "app:app",
+        "--app-dir",
+        "/home/jefiro/PycharmProjects/ComprovanteService",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000"
+      ],
+      "port": 8000,
+      "url": "http://127.0.0.1:8000"
+    }
+  ]
+}

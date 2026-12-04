@@ -192,4 +192,35 @@ public interface OrderRepository extends JpaRepository<Order, String> {
     List<String> findOrphanPaymentOrderIds(
             @Param("statuses") List<OrderStatus> statuses,
             Pageable pageable);
+
+    // --- Painel da plataforma (cross-tenant) ---
+
+    @Query("""
+            select count(o) as quantidadeVendas,
+                   coalesce(sum(o.totalCobrado), 0) as faturamento
+            from Order o
+            where o.status = :status
+              and o.paidAt >= :from
+              and o.paidAt < :to
+            """)
+    SalesAggregation summarizeSalesPlataforma(@Param("status") OrderStatus status,
+                                              @Param("from") Instant from,
+                                              @Param("to") Instant to);
+
+    @Query("""
+            select o.empresa.id as empresaId,
+                   count(o) as quantidade,
+                   coalesce(sum(o.totalCobrado), 0) as faturamento
+            from Order o
+            where o.empresa.id in :empresaIds
+              and o.status = :status
+              and o.paidAt >= :from
+              and o.paidAt < :to
+            group by o.empresa.id
+            """)
+    java.util.List<PlataformaContagem.VendasPorEmpresa> summarizeSalesPorEmpresa(
+            @Param("empresaIds") java.util.Collection<String> empresaIds,
+            @Param("status") OrderStatus status,
+            @Param("from") Instant from,
+            @Param("to") Instant to);
 }

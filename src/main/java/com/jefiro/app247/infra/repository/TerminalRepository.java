@@ -62,4 +62,44 @@ public interface TerminalRepository extends JpaRepository<Terminal, String> {
 
     @Query("select t.idTerminal from terminal t where t.condominio.idCondominio in :condominiumIds")
     List<String> findIdsByCondominiumIds(@Param("condominiumIds") java.util.Collection<String> condominiumIds);
+
+    // --- Painel da plataforma (cross-tenant) ---
+
+    long countByAtivoTrue();
+
+    long countByAtivoTrueAndLastPingGreaterThanEqual(Instant onlineAfter);
+
+    @Query("""
+            select c.empresa.id as empresaId, count(t) as total
+            from terminal t join t.condominio c
+            where c.empresa.id in :empresaIds and t.ativo = true
+            group by c.empresa.id
+            """)
+    List<PlataformaContagem.PorEmpresa> contarAtivosPorEmpresa(
+            @Param("empresaIds") java.util.Collection<String> empresaIds);
+
+    @Query("""
+            select c.empresa.id as empresaId, count(t) as total
+            from terminal t join t.condominio c
+            where c.empresa.id in :empresaIds and t.ativo = true and t.lastPing >= :onlineAfter
+            group by c.empresa.id
+            """)
+    List<PlataformaContagem.PorEmpresa> contarOnlinePorEmpresa(
+            @Param("empresaIds") java.util.Collection<String> empresaIds,
+            @Param("onlineAfter") Instant onlineAfter);
+
+    @EntityGraph(attributePaths = {"condominio", "condominio.empresa"})
+    @Query(value = """
+            select t from terminal t
+            where (:empresaId is null or t.condominio.empresa.id = :empresaId)
+              and (:ativo is null or t.ativo = :ativo)
+            """,
+            countQuery = """
+            select count(t) from terminal t
+            where (:empresaId is null or t.condominio.empresa.id = :empresaId)
+              and (:ativo is null or t.ativo = :ativo)
+            """)
+    org.springframework.data.domain.Page<Terminal> buscarParaPlataforma(
+            @Param("empresaId") String empresaId, @Param("ativo") Boolean ativo,
+            org.springframework.data.domain.Pageable pageable);
 }

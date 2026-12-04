@@ -186,6 +186,8 @@ Catálogo detalhado com payloads: `24por7_contexto/api.md`; contratos com client
 - **Humano (JWT Bearer)**: `SecurityFilter` valida token, confere `userId`/`empresaId` com o estado atual do usuário e
   da Empresa (desativada → 403 `COMPANY_DISABLED`), preenche `EmpresaContext` (limpo no fim da requisição).
   Roles: `ADMIN`, `GERENTE` (gestores), `USER` (cliente). ADMIN/GERENTE também têm `ROLE_USER`.
+  `PLATAFORMA` (04/12/2026, não implantado): dono da plataforma, sem Empresa, só `ROLE_PLATAFORMA`; concedido
+  apenas por UPDATE manual no banco. Ver `24por7_contexto/painel-plataforma.md`.
 - **Terminal (device credential)**: `TerminalHttpAuthenticationFilter` lê a credencial individual do Terminal
   (header `X-Terminal-Token`), concede `ROLE_TERMINAL`; ausente → 401 `AUTH_REQUIRED`, inválida → 401
   `TERMINAL_AUTH_INVALID`. Credencial gerada/rotacionada/revogada pelo gestor; armazenada como hash (V20).
@@ -195,10 +197,12 @@ Catálogo detalhado com payloads: `24por7_contexto/api.md`; contratos com client
 
 | Acesso | Rotas |
 |---|---|
-| Público | `GET /`, `/error`, `/actuator/health`, `/terminal/health`, `/terminal/serial/*`, `POST /terminal/pairing` e `/terminal/pairing/claim` (limite por origem), `/webhook/mercadopago` (HMAC próprio), `/mercado-pago/oauth/callback`, `/mp/oauth/callback`, `/public/leads`, `/public/app-config`, Swagger/OpenAPI, `POST /onboarding` e alias `POST /condominio`, `POST /auth/{register,login,login/admin,send-code,validate-code}`, `POST /user/{recuperar,validar,redefinir-senha}` |
+| Público | `GET /`, `/error`, `/actuator/health`, `/terminal/health`, `/terminal/serial/*`, `POST /terminal/pairing` e `/terminal/pairing/claim` (limite por origem), `/webhook/mercadopago` (HMAC próprio), `/mercado-pago/oauth/callback`, `/mp/oauth/callback`, `/public/leads`, `/public/app-config`, Swagger/OpenAPI, `POST /onboarding` e alias `POST /condominio`, `POST /auth/{register,login,login/admin,send-code,validate-code}`, `POST /auth/convite-equipe/{consultar,aceitar}`, `POST /user/{recuperar,validar,redefinir-senha}` |
 | Negado sempre | demais `/auth/**`, `GET /checkout` (vínculo legado por `userId`), `/checkout/session` |
 | `TERMINAL` | `/terminal-socket`, `/payment-socket/**`, `/ws/**`, `/produtos/sync`, `/produtos/home`, `/terminais/*/produtos-disponiveis`, `/terminal/telemetry`, `/terminal/*/bootstrap`, `/terminal/*/factory-reset/**`, `/terminal/customer-link/consume`, `/terminal/coupons/apply`, `/carrinho/**`, `/order/**`, `/pagamento/terminal/**`, `/checkout/carrinho`, `/checkout/qrcode`, `/comprovante/**` |
 | `ADMIN`/`GERENTE` | `/admin/**` (dashboard, alertas, pagamentos, vendas, atividade, **refund** `POST /admin/orders/{orderId}/refund`, App Cliente config/fidelidade/recompensas, convites de vínculo), `/empresas/**`, `/condominios/**` (incl. estoque por condomínio), `/terminais/**` (CRUD, credencial, vínculo Point, telemetria/monitoramento), `/produtos/**` (CRUD, importação XLSX), `/promocoes/**`, `/estoque-empresa/**`, `/estoque/geral`, `/transferencias-estoque/**`, `/inventarios/**`, `/planogramas/**`, `/mercado-pago/**`, `/mp/oauth/{mercadopago,terminal}/**`, `/api/testes/mercadopago/**` |
+| ADMIN (no service) | `/admin/equipe/**` escrita: convite de funcionário por link (V32, `24por7_contexto/equipe.md`); GERENTE só lista |
+| `PLATAFORMA` | `/plataforma/**` (resumo global, Empresas, Terminais, usuários com CPF mascarado, atividade; `PATCH .../status` suspende/reativa Empresa, usuário e Terminal com motivo auditado) |
 | `USER` | `/app-cliente/**` (bootstrap, catálogo, compras, comprovante PNG/JSON/envio, tokens de identificação, fidelidade, recompensas/resgate, cupons/tokens, preferências, suporte, `tenant-link`), `/user/**` (alterar senha, foto, perfil, pedidos — com ownership/tenant via `HumanRequestAuthorizationService`) |
 
 Pontos de atenção da API:

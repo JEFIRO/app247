@@ -41,7 +41,7 @@ public class SecurityConfig {
                 ).authorizeHttpRequests(authorization -> authorization
                         .requestMatchers(
                                 "/mercado-pago/oauth/callback", "/mp/oauth/callback",
-                                "/public/leads", "/public/app-config",
+                                "/public/leads", "/public/app-config", "/convite-equipe",
                                 "/", "/error", "/actuator/health", "/terminal/health",
                                 "/terminal/serial/*", "/webhook/mercadopago",
                                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
@@ -49,7 +49,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/onboarding", "/condominio").permitAll()
                         .requestMatchers(HttpMethod.POST, "/terminal/pairing", "/terminal/pairing/claim").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/login/admin",
-                                "/auth/send-code", "/auth/validate-code").permitAll()
+                                "/auth/send-code", "/auth/validate-code",
+                                "/auth/convite-equipe/consultar", "/auth/convite-equipe/aceitar").permitAll()
                         .requestMatchers(HttpMethod.POST, "/user/recuperar", "/user/validar",
                                 "/user/redefinir-senha").permitAll()
                         .requestMatchers("/auth/**").denyAll()
@@ -70,6 +71,7 @@ public class SecurityConfig {
                                 "/mp/oauth/mercadopago/**", "/mp/oauth/terminal/**",
                                 "/api/testes/mercadopago/**"
                         ).hasAnyRole("ADMIN", "GERENTE")
+                        .requestMatchers("/plataforma/**").hasRole("PLATAFORMA")
                         .requestMatchers("/app-cliente/**").hasRole("USER")
                         .requestMatchers("/user/**").hasRole("USER")
                         .anyRequest().denyAll()

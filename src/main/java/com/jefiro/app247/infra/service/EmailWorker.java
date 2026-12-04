@@ -26,7 +26,8 @@ public class EmailWorker {
     private static final int MAX_ATTEMPTS = 3;
     static final String RECOVERY_QUEUE = "recovery_queue";
     static final String VALIDATION_QUEUE = "email_validation_queue";
-    static final List<String> QUEUES = List.of(RECOVERY_QUEUE, VALIDATION_QUEUE, UserListener.WELCOME_QUEUE);
+    static final List<String> QUEUES = List.of(RECOVERY_QUEUE, VALIDATION_QUEUE, UserListener.WELCOME_QUEUE,
+            ConviteEquipeEmailService.QUEUE);
     @Autowired
     RedisTemplate<String, Object> redisTemplate;
     @Autowired
@@ -69,6 +70,15 @@ public class EmailWorker {
     public void welcome() {
         process(UserListener.WELCOME_QUEUE, WelcomeEmailRequest.class,
                 request -> sender.enviarEmail(request));
+    }
+
+    @Autowired
+    ConviteEquipeEmailService conviteEquipeEmail;
+
+    @Scheduled(fixedDelay = 2000)
+    public void conviteEquipe() {
+        process(ConviteEquipeEmailService.QUEUE, com.jefiro.app247.domain.model.dto.equipe.ConviteEquipeEmailRequest.class,
+                request -> conviteEquipeEmail.enviar(request));
     }
 
     private <T> void process(String queue, Class<T> type, ThrowingConsumer<T> action) {

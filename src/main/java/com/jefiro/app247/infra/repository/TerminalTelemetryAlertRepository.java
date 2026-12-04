@@ -78,4 +78,8 @@ public interface TerminalTelemetryAlertRepository extends JpaRepository<Terminal
     @Modifying
     @Query("delete from TerminalTelemetryAlert a where a.status=com.jefiro.app247.domain.model.enum_type.TelemetryAlertStatus.RESOLVED and a.resolvedAt<:cutoff")
     int deleteResolvedBefore(Instant cutoff);
+
+    // --- Painel da plataforma (cross-tenant) ---
+
+    long countByStatus(TelemetryAlertStatus status);
 }

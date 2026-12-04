@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.appcaixaauto",
+      "sha256_cert_fingerprints": [
+        "5A:00:29:9D:91:66:62:B4:82:3F:3E:CE:6C:F2:AB:64:5F:28:7E:92:2D:03:D3:30:CB:28:F3:B2:7C:AF:51:A7"
+      ]
+    }
+  }
+]

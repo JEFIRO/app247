@@ -7,6 +7,7 @@ import com.jefiro.app247.domain.model.dto.WelcomeEmailRequest;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -21,12 +22,20 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class EmailService {
     private final JavaMailSender mailSender;
+    /** Remetente explícito: SES/SendGrid recusam mensagem sem From; no Gmail deve ser a conta ou um alias dela. */
+    @Value("${app.mail.from:}")
+    String from = "";
+    @Value("${app.mail.from-name:24/7}")
+    String fromName = "24/7";
+    @Value("${spring.mail.username:}")
+    String smtpUsername = "";
 
     public void enviarEmail(ValidateCodeRequest passwordRecovery) throws Exception {
 
         MimeMessage message = mailSender.createMimeMessage();
 
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        aplicarRemetente(helper);
 
         helper.setTo(passwordRecovery.email());
         helper.setSubject("Recuperação de senha - 24/7");
@@ -42,6 +51,7 @@ public class EmailService {
         MimeMessage message = mailSender.createMimeMessage();
 
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        aplicarRemetente(helper);
 
         helper.setTo(welcome.email());
         helper.setSubject("Boas Vindas - 24/7");
@@ -57,6 +67,7 @@ public class EmailService {
         MimeMessage message = mailSender.createMimeMessage();
 
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        aplicarRemetente(helper);
 
         helper.setTo(validateEmailRequest.getEmail());
 
@@ -452,6 +463,16 @@ public class EmailService {
                 .replace("{{NOME}}", html(email.getNome()))
                 .replace("{{CODE}}", html(email.getCode()))
                 .replace("{{EMAIL}}", html(email.getEmail()));
+    }
+
+    /** {@code app.mail.from} vazio (SMTP_FROM="" no compose) cai na conta SMTP; sem nenhum dos dois, não define From. */
+    public void aplicarRemetente(MimeMessageHelper helper) throws Exception {
+        String address = from != null && !from.isBlank() ? from.trim()
+                : smtpUsername != null && !smtpUsername.isBlank() ? smtpUsername.trim() : null;
+        if (address != null) {
+            String name = fromName == null || fromName.isBlank() ? null : fromName.trim();
+            if (name == null) helper.setFrom(address); else helper.setFrom(address, name);
+        }
     }
 
     /** O HTML aponta para cid:logo247; precisa vir depois do setText. */

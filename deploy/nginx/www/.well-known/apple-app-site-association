@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.example.appcaixaauto"],
+        "components": [{ "/": "/entrar/*" }],
+        "appID": "TEAMID.com.example.appcaixaauto",
+        "paths": ["/entrar/*"]
+      }
+    ]
+  }
+}

@@ -5,6 +5,7 @@ import com.jefiro.app247.domain.model.auth.User;
 import com.jefiro.app247.domain.model.dto.auth.AuthDTO;
 import com.jefiro.app247.domain.model.dto.auth.AuthResponse;
 import com.jefiro.app247.infra.exception.InvalidPasswordException;
+import com.jefiro.app247.infra.repository.UserRepository;
 import com.jefiro.app247.infra.service.CpfService;
 import com.jefiro.app247.infra.service.TokenService;
 import com.jefiro.app247.infra.service.UserService;
@@ -55,6 +56,8 @@ class LoginUnitTest {
     @Mock TokenService tokenService;
     // Simula a validação/normalização do CPF informado no login.
     @Mock CpfService cpfService;
+    // Grava o último acesso depois de um login bem-sucedido.
+    @Mock UserRepository repository;
     // Classe testada de verdade: recebe os mocks acima no lugar das dependências reais.
     @InjectMocks UserService userService;
 
@@ -75,6 +78,8 @@ class LoginUnitTest {
         assertThat(resposta.token()).isEqualTo("jwt-valido");
         assertThat(resposta.user().cpf()).isEqualTo(CPF);
         assertThat(resposta.user().nome()).isEqualTo("Maria");
+        verify(repository).registrarLogin(any(), any());
+        assertThat(user.getUltimoLogin()).isNotNull();
     }
 
     @Test
@@ -86,6 +91,7 @@ class LoginUnitTest {
                 .isInstanceOf(InvalidPasswordException.class)
                 .hasMessage("CPF ou senha inválidos");
         verify(tokenService, never()).generateToken(any());
+        verify(repository, never()).registrarLogin(any(), any());
     }
 
     @Test

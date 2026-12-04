@@ -24,12 +24,18 @@ services:
       JWT: "${JWT}"
       IDENTITY_HASH_SECRET: "${IDENTITY_HASH_SECRET:?IDENTITY_HASH_SECRET obrigatorio}"
       TENANT_LINK_INVITATION_TTL: "${TENANT_LINK_INVITATION_TTL:-PT72H}"
+      # Base do link fixo de entrada no condomínio (QR da loja e link do grupo), ex.: https://app.dominio.com/entrar
+      APP_CLIENTE_LINK_ENTRADA_URL: "${APP_CLIENTE_LINK_ENTRADA_URL:-}"
+      EQUIPE_CONVITE_TTL: "${EQUIPE_CONVITE_TTL:-PT72H}"
+      EQUIPE_CONVITE_URL: "${EQUIPE_CONVITE_URL:-}"
       TEST_ENDPOINTS_ENABLED: "false"
       APP_CORS_ALLOWED_ORIGIN_PATTERNS: "${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:*,http://127.0.0.1:*}"
       SMTP_HOST: "${SMTP_HOST:-smtp.gmail.com}"
       SMTP_PORT: "${SMTP_PORT:-587}"
       SMTP_USERNAME: "${SMTP_USERNAME:-}"
       SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_FROM: "${SMTP_FROM:-}"
+      SMTP_FROM_NAME: "${SMTP_FROM_NAME:-24/7}"
       MP_CLIENT_ID: "${MP_CLIENT_ID:-}"
       MP_CLIENT_SECRET: "${MP_CLIENT_SECRET:-}"
       MP_WEBHOOK_SECRET: "${MP_WEBHOOK_SECRET:-}"
@@ -219,6 +225,8 @@ services:
       # Relativo à pasta do compose: no servidor, <pasta>/nginx/ (enviado pelo workflow).
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro
+      # Página /entrar/<codigo> e .well-known do link fixo de entrada no condomínio.
+      - ./nginx/www:/usr/share/nginx/link-entrada:ro
     # Sem portas publicadas enquanto o TLS estiver no ngrok. Com domínio próprio:
     # "80:80" e "443:443" + certificado (ver 24por7_contexto/nginx.md).
     read_only: true

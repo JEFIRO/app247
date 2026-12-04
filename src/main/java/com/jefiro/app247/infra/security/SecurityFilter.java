@@ -79,8 +79,15 @@ public class SecurityFilter extends OncePerRequestFilter {
             request.setAttribute(FAILURE_CODE_ATTRIBUTE, "COMPANY_NOT_FOUND");
             return false;
         }
+        RoleUser role = identity.user().getRole();
+        if (role == RoleUser.PLATAFORMA) {
+            // Dono da plataforma nunca pertence a um tenant: vínculo com Empresa indica cadastro incorreto.
+            boolean platform = identity.empresaId() == null && tokenIdentity.empresaId() == null;
+            if (!platform) request.setAttribute(FAILURE_CODE_ATTRIBUTE, "COMPANY_NOT_FOUND");
+            return platform;
+        }
         if (identity.empresaId() == null) {
-            boolean globalClient = identity.user().getRole() == RoleUser.USER && tokenIdentity.empresaId() == null;
+            boolean globalClient = role == RoleUser.USER && tokenIdentity.empresaId() == null;
             if (!globalClient) request.setAttribute(FAILURE_CODE_ATTRIBUTE, "COMPANY_NOT_FOUND");
             return globalClient;
         }

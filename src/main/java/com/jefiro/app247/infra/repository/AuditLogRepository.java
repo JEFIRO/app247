@@ -11,4 +11,9 @@ public interface AuditLogRepository extends JpaRepository<AuditLog,String>{
 
     Page<AuditLog> findAllByEmpresaIdAndActionInOrderByCreatedAtDesc(
             String empresaId, Collection<String> actions, Pageable pageable);
+
+    // --- Painel da plataforma (cross-tenant) ---
+
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"empresa"})
+    Page<AuditLog> findAllByActorTypeOrderByCreatedAtDesc(String actorType, Pageable pageable);
 }

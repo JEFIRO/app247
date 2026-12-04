@@ -1,0 +1,36 @@
+# Infra descartável da simulação de carga. Projeto, portas e volume próprios: não toca
+# na stack E2E nem no banco de desenvolvimento. O MySQL usa volume em disco (e não tmpfs)
+# de propósito, para o custo real de fsync aparecer no resultado.
+name: app247-load
+
+services:
+  mysql-load:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: app247_load
+      MYSQL_USER: app247_load
+      MYSQL_PASSWORD: ${LOAD_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${LOAD_DB_ROOT_PASSWORD}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${LOAD_MYSQL_PORT:-43306}:3306"
+    volumes:
+      - mysql_load_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  redis-load:
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:${LOAD_REDIS_PORT:-46379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  mysql_load_data:

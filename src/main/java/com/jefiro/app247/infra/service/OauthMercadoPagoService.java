@@ -145,7 +145,7 @@ public class OauthMercadoPagoService {
         );
     }
 
-    private String mensagemSegura(String code) {
+    public String mensagemSegura(String code) {
         return switch (code) {
             case "MERCADO_PAGO_ACCOUNT_ALREADY_LINKED" ->
                     "Esta conta Mercado Pago já está vinculada a outra empresa no sistema.";

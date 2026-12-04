@@ -83,8 +83,8 @@ class DatabaseBaselineMySqlTest {
                    and table_name <> 'flyway_schema_history'
                 """, Integer.class);
 
-        assertThat(migrations).isEqualTo(31);
-        assertThat(tables).isEqualTo(56);
+        assertThat(migrations).isEqualTo(33);
+        assertThat(tables).isEqualTo(58);
     }
 
     @Test

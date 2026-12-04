@@ -106,6 +106,9 @@ public class User implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        // Sem ROLE_ADMIN/ROLE_USER: as rotas de tenant dependem de EmpresaContext, que este papel não tem.
+        if (role == RoleUser.PLATAFORMA)
+            return List.of(new SimpleGrantedAuthority("ROLE_PLATAFORMA"));
         if (role == RoleUser.ADMIN)
             return List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_GERENTE"), new SimpleGrantedAuthority("ROLE_USER"));
         if (role == RoleUser.GERENTE)

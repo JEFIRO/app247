@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.jefiro.app247.domain.model.AuditLog;
 import com.jefiro.app247.domain.model.Empresa;
+import com.jefiro.app247.domain.model.auth.RoleUser;
 import com.jefiro.app247.domain.model.auth.User;
 import com.jefiro.app247.infra.repository.AuditLogRepository;
 import org.slf4j.MDC;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -40,7 +42,15 @@ public class AuditLogService {
         log.setEmpresa(empresa);
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication != null ? authentication.getPrincipal() : null;
-        if (principal instanceof User user && user.getEmpresa() != null
+        if (principal instanceof User user && user.getRole() == RoleUser.PLATAFORMA) {
+            // A FK (actor_user_id, empresa_id) exige usuário do próprio tenant; o dono da plataforma
+            // não tem Empresa, então fica identificado em metadata.
+            log.setActorType("PLATFORM");
+            Map<String, Object> merged = new LinkedHashMap<>();
+            if (metadata != null) merged.putAll(metadata);
+            merged.put("platformUserId", user.getIdUser());
+            metadata = merged;
+        } else if (principal instanceof User user && user.getEmpresa() != null
                 && user.getEmpresa().getId().equals(empresa.getId())) {
             log.setActorType("USER");
             log.setActorUser(user);
