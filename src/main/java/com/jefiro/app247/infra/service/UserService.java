@@ -32,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Locale;
@@ -65,6 +67,8 @@ public class UserService {
     EmpresaService empresaService;
     @Autowired
     CpfService cpfService;
+    @Autowired
+    CustomerIdentityHashService hashes;
 
     public User getUser(String user) {
         return repository.findById(user).orElseThrow(UserNotFoundException::new);
@@ -237,6 +241,19 @@ public class UserService {
         repository.save(user);
     }
 
+    /** Chave e valor só com HMAC: o Redis não guarda o e-mail nem o código em texto puro. */
+    private String emailCodeKey(String normalizedEmail) {
+        return "app247:email-code:" + hashes.hash("email-code-key", normalizedEmail);
+    }
+
+    private String emailCodeHash(String normalizedEmail, String code) {
+        return hashes.hash("email-code", normalizedEmail + "|" + code);
+    }
+
+    private static String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
     public Condominio findById(String id) {
         return condominioRepository.findByIdCondominioAndEmpresaId(id, EmpresaContext.require())
                 .orElseThrow(() -> new NoSuchElementException("Condominio não encontrado"));
@@ -249,25 +266,34 @@ public class UserService {
 
         redisTemplate.opsForList().leftPush("email_validation_queue", email);
 
-        redisTemplate.opsForValue().set("email_validation_queue:" + email.getEmail(), code, Duration.ofMinutes(15));
+        String normalized = normalizeEmail(email.getEmail());
+        redisTemplate.opsForValue().set(emailCodeKey(normalized), emailCodeHash(normalized, code), Duration.ofMinutes(15));
     }
 
     public void invalidarCode(String email) {
-        redisTemplate.delete("email_validation_queue:" + email);
+        redisTemplate.delete(emailCodeKey(normalizeEmail(email)));
     }
 
     @Transactional
     public void verificarCode(ValidateEmailRequest emailValidate) {
-        String recovery = (String) redisTemplate.opsForValue().get("email_validation_queue:" + emailValidate.getEmail());
+        String normalized = normalizeEmail(emailValidate.getEmail());
+        String key = emailCodeKey(normalized);
+        Object stored = redisTemplate.opsForValue().get(key);
 
-        if (recovery == null) {
+        if (stored == null) {
             throw new ExpiredCodeException("Código expirado");
         }
-        if (!recovery.equals(emailValidate.getCode())) {
+        String expected = emailCodeHash(normalized, emailValidate.getCode());
+        if (!MessageDigest.isEqual(stored.toString().getBytes(StandardCharsets.UTF_8),
+                expected.getBytes(StandardCharsets.UTF_8))) {
             throw new InvalidCodeException("Código inválido");
         }
-        redisTemplate.delete("email_validation_queue:" + emailValidate.getEmail());
-        repository.findByEmail(emailValidate.getEmail()).ifPresent(user -> {
+        // Uso único: se outra requisição consumiu o código entre o GET e o DELETE, esta perde.
+        if (!Boolean.TRUE.equals(redisTemplate.delete(key))) {
+            throw new ExpiredCodeException("Código expirado");
+        }
+        // Coluna email usa a collation padrão do MySQL (case-insensitive).
+        repository.findByEmail(normalized).ifPresent(user -> {
             user.setEmailVerificado(true);
             user.setUpdatedAt(java.time.Instant.now());
             repository.save(user);

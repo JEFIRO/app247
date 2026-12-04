@@ -27,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -79,6 +80,7 @@ class UserServiceTest {
     @Mock EmpresaService empresaService;
     @Mock CpfService cpfService;
 
+    @Spy CustomerIdentityHashService hashes = new CustomerIdentityHashService("segredo-de-teste-com-32-caracteres!!");
     @InjectMocks UserService userService;
 
     @AfterEach
@@ -388,25 +390,34 @@ class UserServiceTest {
     @Nested
     @DisplayName("Código de verificação de e-mail")
     class CodigoEmail {
+        private String key(String email) {
+            return "app247:email-code:" + hashes.hash("email-code-key", email);
+        }
+
+        private String hash(String email, String code) {
+            return hashes.hash("email-code", email + "|" + code);
+        }
+
         @Test
-        @DisplayName("sendCode gera 6 dígitos, enfileira o envio e guarda o código por 15 minutos")
+        @DisplayName("sendCode gera 6 dígitos, enfileira o envio e guarda só o HMAC do código por 15 minutos")
         void enviaCodigo() {
             when(redisTemplate.opsForList()).thenReturn(listOps);
             when(redisTemplate.opsForValue()).thenReturn(valueOps);
-            ValidateEmailRequest request = new ValidateEmailRequest("ana@example.com", "Ana", null);
+            ValidateEmailRequest request = new ValidateEmailRequest("Ana@Example.com", "Ana", null);
 
             userService.sendCode(request);
 
             assertThat(request.getCode()).matches("\\d{6}");
             verify(listOps).leftPush("email_validation_queue", request);
-            verify(valueOps).set("email_validation_queue:ana@example.com", request.getCode(), Duration.ofMinutes(15));
+            verify(valueOps).set(key("ana@example.com"), hash("ana@example.com", request.getCode()), Duration.ofMinutes(15));
+            assertThat(key("ana@example.com")).doesNotContain("ana@example.com");
         }
 
         @Test
         @DisplayName("Código expirado (ausente no Redis) é recusado")
         void codigoExpirado() {
             when(redisTemplate.opsForValue()).thenReturn(valueOps);
-            when(valueOps.get("email_validation_queue:ana@example.com")).thenReturn(null);
+            when(valueOps.get(key("ana@example.com"))).thenReturn(null);
 
             assertThatThrownBy(() -> userService.verificarCode(
                     new ValidateEmailRequest("ana@example.com", null, "123456")))
@@ -418,7 +429,8 @@ class UserServiceTest {
         @DisplayName("Código errado é recusado e continua valendo no Redis")
         void codigoInvalido() {
             when(redisTemplate.opsForValue()).thenReturn(valueOps);
-            when(valueOps.get("email_validation_queue:ana@example.com")).thenReturn("654321");
+            String errado = hash("ana@example.com", "654321");
+            when(valueOps.get(key("ana@example.com"))).thenReturn(errado);
 
             assertThatThrownBy(() -> userService.verificarCode(
                     new ValidateEmailRequest("ana@example.com", null, "123456")))
@@ -428,26 +440,44 @@ class UserServiceTest {
         }
 
         @Test
-        @DisplayName("Código certo marca o e-mail como verificado e é consumido (uso único)")
+        @DisplayName("Código certo marca o e-mail como verificado e é consumido (uso único), ignorando maiúsculas")
         void codigoValido() {
             User user = usuario("u1", RoleUser.USER);
             when(redisTemplate.opsForValue()).thenReturn(valueOps);
-            when(valueOps.get("email_validation_queue:p@example.com")).thenReturn("123456");
+            String certo = hash("p@example.com", "123456");
+            String chave = key("p@example.com");
+            when(valueOps.get(chave)).thenReturn(certo);
+            when(redisTemplate.delete(chave)).thenReturn(true);
             when(repository.findByEmail("p@example.com")).thenReturn(Optional.of(user));
 
-            userService.verificarCode(new ValidateEmailRequest("p@example.com", null, "123456"));
+            userService.verificarCode(new ValidateEmailRequest(" P@Example.com ", null, "123456"));
 
             assertThat(user.getEmailVerificado()).isTrue();
-            verify(redisTemplate).delete("email_validation_queue:p@example.com");
+            verify(redisTemplate).delete(key("p@example.com"));
             verify(repository).save(user);
         }
 
         @Test
-        @DisplayName("invalidarCode apaga o código do e-mail")
-        void invalidaCodigo() {
-            userService.invalidarCode("ana@example.com");
+        @DisplayName("Código consumido por outra requisição entre o GET e o DELETE não verifica duas vezes")
+        void codigoConsumidoEmParalelo() {
+            when(redisTemplate.opsForValue()).thenReturn(valueOps);
+            String certo = hash("p@example.com", "123456");
+            String chave = key("p@example.com");
+            when(valueOps.get(chave)).thenReturn(certo);
+            when(redisTemplate.delete(chave)).thenReturn(false);
 
-            verify(redisTemplate).delete("email_validation_queue:ana@example.com");
+            assertThatThrownBy(() -> userService.verificarCode(
+                    new ValidateEmailRequest("p@example.com", null, "123456")))
+                    .isInstanceOf(ExpiredCodeException.class);
+            verifyNoInteractions(repository);
+        }
+
+        @Test
+        @DisplayName("invalidarCode apaga o código do e-mail normalizado")
+        void invalidaCodigo() {
+            userService.invalidarCode("ANA@example.com");
+
+            verify(redisTemplate).delete(key("ana@example.com"));
         }
     }
 
