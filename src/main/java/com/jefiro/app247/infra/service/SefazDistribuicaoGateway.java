@@ -1,5 +1,6 @@
 package com.jefiro.app247.infra.service;
 
+import com.jefiro.app247.infra.validation.DocumentoBr;
 import com.jefiro.app247.domain.model.Empresa;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +26,7 @@ public class SefazDistribuicaoGateway implements NfeDistribuicaoGateway {
     public Optional<byte[]> baixarXml(Empresa empresa, String chave) {
         CertificadoA1 certificado = certificados.carregar(empresa.getId())
                 .orElseThrow(() -> new IllegalStateException("Cadastre o certificado digital A1 da Empresa para buscar na SEFAZ"));
-        String cnpj = empresa.getCnpj() == null ? "" : empresa.getCnpj().replaceAll("\\D", "");
+        String cnpj = DocumentoBr.normalizar(empresa.getCnpj());
         if (cnpj.length() != 14) throw new IllegalStateException("Cadastre o CNPJ da Empresa para buscar na SEFAZ");
         return client.baixarProcNFe(certificado, cnpj, empresa.getEstado(), chave);
     }

@@ -19,7 +19,7 @@ public record CertificadoA1(KeyStore keyStore, char[] senha, PrivateKey chavePri
     /** OID ICP-Brasil do CNPJ da pessoa jurídica no SubjectAltName (otherName). */
     private static final byte[] OID_CNPJ = {0x06, 0x05, 0x60, 0x4C, 0x01, 0x03, 0x03};
     private static final Pattern CN = Pattern.compile("CN=([^,]+)");
-    private static final Pattern CNPJ_NO_CN = Pattern.compile(":(\\d{14})\\s*$");
+    private static final Pattern CNPJ_NO_CN = Pattern.compile(":([0-9A-Z]{12}\\d{2})\\s*$");
 
     public static CertificadoA1 abrir(byte[] pfx, String senha) {
         char[] chars = senha == null ? new char[0] : senha.toCharArray();
@@ -68,7 +68,7 @@ public record CertificadoA1(KeyStore keyStore, char[] senha, PrivateKey chavePri
                 if (i < 0) continue;
                 String resto = new String(der, i + OID_CNPJ.length, der.length - i - OID_CNPJ.length,
                         StandardCharsets.ISO_8859_1);
-                Matcher digitos = Pattern.compile("\\d{14}").matcher(resto);
+                Matcher digitos = Pattern.compile("[0-9A-Z]{12}\\d{2}").matcher(resto);
                 if (digitos.find()) return digitos.group();
             }
         }

@@ -1,5 +1,6 @@
 package com.jefiro.app247.infra.service;
 
+import com.jefiro.app247.infra.validation.DocumentoBr;
 import com.jefiro.app247.domain.model.*;
 import com.jefiro.app247.domain.model.auth.User;
 import com.jefiro.app247.domain.model.dto.notafiscal.ChaveAcessoResponse;
@@ -246,7 +247,7 @@ public class NotaFiscalEntradaService {
         if (chaveEsperada != null && !chaveEsperada.equals(chave)) {
             throw new IllegalArgumentException("O XML recebido é de outra NF-e");
         }
-        String cnpjEmpresa = digitos(empresa.getCnpj());
+        String cnpjEmpresa = DocumentoBr.normalizar(empresa.getCnpj());
         if (lida.destinatarioDocumento() == null || !lida.destinatarioDocumento().equals(cnpjEmpresa)) {
             throw new IllegalArgumentException("Esta NF-e não foi emitida para o CNPJ da sua empresa");
         }
@@ -528,7 +529,7 @@ public class NotaFiscalEntradaService {
 
     /** Código estável por fornecedor: a próxima nota dele casa o item mesmo sem EAN. */
     static String codigoInterno(String cnpjEmitente, String codigoFornecedor) {
-        String raiz = cnpjEmitente == null ? "" : digitos(cnpjEmitente);
+        String raiz = DocumentoBr.normalizar(cnpjEmitente);
         raiz = raiz.length() > 8 ? raiz.substring(0, 8) : raiz;
         return limitar("NF" + raiz + "-" + codigoFornecedor.trim(), 80);
     }
@@ -541,7 +542,6 @@ public class NotaFiscalEntradaService {
         };
     }
 
-    private static String digitos(String valor) { return valor == null ? "" : valor.replaceAll("\\D", ""); }
 
     private static String limitar(String valor, int max) {
         return valor.length() <= max ? valor : valor.substring(0, max);

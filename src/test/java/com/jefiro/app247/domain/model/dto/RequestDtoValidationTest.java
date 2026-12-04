@@ -31,6 +31,18 @@ class RequestDtoValidationTest {
     }
 
     @Test
+    void condominioAceitaCnpjAlfanumericoEGravaEmMaiusculas() {
+        assertThat(invalid(new CondominioRequest("Res", "12ABC34501DE35", null))).isEmpty();
+        assertThat(invalid(new CondominioRequest("Res", "12.ABC.345/01DE-35", null))).isEmpty();
+        CondominioRequest minusculo = new CondominioRequest("Res", " 12.abc.345/01de-35 ", null);
+        assertThat(minusculo.cnpj()).isEqualTo("12.ABC.345/01DE-35");
+        assertThat(invalid(minusculo)).isEmpty();
+        // Letra nos dígitos verificadores ou dígito errado continuam inválidos.
+        assertThat(invalid(new CondominioRequest("Res", "12ABC34501DE3A", null))).contains("cnpj");
+        assertThat(invalid(new CondominioRequest("Res", "12ABC34501DE36", null))).contains("cnpj");
+    }
+
+    @Test
     void enderecoInformadoPrecisaEstarCompleto() {
         CondominioRequest semRua = new CondominioRequest("Res", "",
                 new EnderecoDTO(null, "10", null, "Centro", "Feira", "BA", "44000000"));

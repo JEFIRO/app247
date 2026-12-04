@@ -18,8 +18,8 @@ public record EmpresaRequest(
 
         @NotBlank(message = "CNPJ é obrigatório")
         @Pattern(
-                regexp = "\\d{14}",
-                message = "CNPJ deve conter exatamente 14 números"
+                regexp = "[0-9A-Z]{12}\\d{2}",
+                message = "CNPJ deve conter 14 caracteres, sem máscara (letras só nas 12 primeiras posições)"
         )
         @CnpjValido
         String cnpj,
@@ -57,4 +57,8 @@ public record EmpresaRequest(
         @NotBlank(message = "Estado é obrigatório")
         @Size(min = 2, max = 2, message = "Estado deve conter a sigla UF com 2 caracteres")
         String estado) {
+    /** CNPJ alfanumérico: letras sempre em maiúsculas, para validar e gravar de um jeito só. */
+    public EmpresaRequest {
+        if (cnpj != null) cnpj = cnpj.trim().toUpperCase();
+    }
 }

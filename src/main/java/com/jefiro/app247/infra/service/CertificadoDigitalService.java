@@ -1,5 +1,6 @@
 package com.jefiro.app247.infra.service;
 
+import com.jefiro.app247.infra.validation.DocumentoBr;
 import com.jefiro.app247.domain.model.Empresa;
 import com.jefiro.app247.domain.model.EmpresaCertificadoDigital;
 import com.jefiro.app247.domain.model.auth.RoleUser;
@@ -64,7 +65,7 @@ public class CertificadoDigitalService {
         if (certificado.vencido()) throw new IllegalArgumentException("Este certificado está vencido");
         Empresa empresa = empresaRepository.findById(admin.getEmpresa().getId())
                 .orElseThrow(() -> new NoSuchElementException("Empresa não encontrada"));
-        String cnpjEmpresa = digitos(empresa.getCnpj());
+        String cnpjEmpresa = DocumentoBr.normalizar(empresa.getCnpj());
         // A raiz (8 dígitos) basta: o e-CNPJ da matriz atende as filiais na SEFAZ.
         if (cnpjEmpresa.length() != 14 || !certificado.cnpj().startsWith(cnpjEmpresa.substring(0, 8))) {
             throw new IllegalArgumentException("O certificado é de outro CNPJ (" + certificado.cnpj() + ")");
@@ -130,7 +131,6 @@ public class CertificadoDigitalService {
         throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Só o administrador da Empresa gerencia o certificado digital");
     }
 
-    private static String digitos(String valor) { return valor == null ? "" : valor.replaceAll("\\D", ""); }
 
     private static String limitar(String valor, int max) { return valor.length() <= max ? valor : valor.substring(0, max); }
 }
