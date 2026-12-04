@@ -262,7 +262,7 @@ Pontos de atenção da API:
 | Mercado Pago OAuth + Orders Point + webhook | `OauthMercadoPagoService`, `MercadoPagoCobrancaService`, `MercadoPagoOrderQueryService`, `PaymentWorker`, `MercadoPagoWebhookSignatureService` | Validado com mocks/stub; **não verificável** contra MP real nesta auditoria. Refresh automático do token OAuth (`MercadoPagoTokenRefreshService`, 6 h, 30 dias antes de vencer) testado com HTTP simulado. |
 | PIX / Checkout Pro | — | **Ausente**: a classe `MercadoPagoService` citada em `contexto.md` não existe mais no código. |
 | FastAPI `comprovante-service` → Evolution Go | `infra/service/comprovante/*` | Testes mockam `RestTemplate`; ponta a ponta **não validado**. |
-| SMTP (JavaMail) | `EmailWorker` + fila Redis | Não verificável (sem SMTP real). |
+| SMTP (JavaMail) | `EmailWorker` + filas Redis (validação, recuperação, boas-vindas); timeouts de 10 s | Não verificável (sem SMTP real). |
 | Redis | filas, dedupe, rate limits, sessões | Desligado nos testes unitários; usado no E2E de 28/09 (não reexecutado). |
 | Terminal Python (outro repo) | HTTP + WebSocket com credencial individual | Contrato em `terminal-integration.md`; E2E de 28/09/2026 documentado em `e2e-terminal-backend.md` (não reexecutado aqui; doc cita "20 migrations", hoje são 22). |
 | Flutter admin / App Cliente (outros repos) | REST + JWT | Contratos em `client-contracts.md`, `app-cliente.md`, `flutter-backend-gap.md`. |

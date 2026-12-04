@@ -3,6 +3,7 @@ package com.jefiro.app247.infra.service;
 import com.jefiro.app247.domain.model.auth.User;
 import com.jefiro.app247.domain.model.dto.ValidateCodeRequest;
 import com.jefiro.app247.domain.model.dto.ValidateEmailRequest;
+import com.jefiro.app247.domain.model.dto.WelcomeEmailRequest;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.mail.SimpleMailMessage;
@@ -11,6 +12,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
+import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
@@ -45,16 +47,16 @@ public class EmailService {
         mailSender.send(message);
     }
 
-    public void enviarEmail(User user) throws Exception {
+    public void enviarEmail(WelcomeEmailRequest welcome) throws Exception {
 
         MimeMessage message = mailSender.createMimeMessage();
 
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-        helper.setTo(user.getEmail());
+        helper.setTo(welcome.email());
         helper.setSubject("Boas Vindas - 24/7");
 
-        helper.setText(gerarTemplateBoasVindas(user), true);
+        helper.setText(gerarTemplateBoasVindas(welcome), true);
 
         mailSender.send(message);
     }
@@ -197,11 +199,22 @@ public class EmailService {
                 """.replace("{{NOME}}", html(nome)).replace("{{CODE}}", html(code)).replace("{{EMAIL}}", html(email));
     }
 
-    public String gerarTemplateBoasVindas(User usuario) {
-        String nome = usuario.getNome();
-        String email = usuario.getEmail();
+    /** Data já formatada: a mensagem vai para o Redis como JSON e não depende de tipos java.time. */
+    public static WelcomeEmailRequest boasVindas(User usuario) {
+        Instant criadoEm = usuario.getCreatedAt() != null ? usuario.getCreatedAt() : Instant.now();
         String dataCadastro = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH'h'mm")
-                .withZone(TimePolicy.DISPLAY_ZONE).format(usuario.getCreatedAt());
+                .withZone(TimePolicy.DISPLAY_ZONE).format(criadoEm);
+        return new WelcomeEmailRequest(usuario.getNome(), usuario.getEmail(), dataCadastro);
+    }
+
+    public String gerarTemplateBoasVindas(User usuario) {
+        return gerarTemplateBoasVindas(boasVindas(usuario));
+    }
+
+    public String gerarTemplateBoasVindas(WelcomeEmailRequest welcome) {
+        String nome = welcome.nome();
+        String email = welcome.email();
+        String dataCadastro = welcome.dataCadastro();
 
         return """
                 <!DOCTYPE html>

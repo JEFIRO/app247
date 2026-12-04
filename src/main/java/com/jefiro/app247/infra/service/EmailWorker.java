@@ -3,6 +3,8 @@ package com.jefiro.app247.infra.service;
 import com.jefiro.app247.domain.model.dto.ValidateCodeRequest;
 
 import com.jefiro.app247.domain.model.dto.ValidateEmailRequest;
+import com.jefiro.app247.domain.model.dto.WelcomeEmailRequest;
+import com.jefiro.app247.infra.event.listener.UserListener;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -32,6 +34,12 @@ public class EmailWorker {
     @Scheduled(fixedDelay = 2000)
     public void sender() {
         process("email_validation_queue", ValidateEmailRequest.class,
+                request -> sender.enviarEmail(request));
+    }
+
+    @Scheduled(fixedDelay = 2000)
+    public void welcome() {
+        process(UserListener.WELCOME_QUEUE, WelcomeEmailRequest.class,
                 request -> sender.enviarEmail(request));
     }
 
