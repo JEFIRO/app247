@@ -12,8 +12,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -112,6 +114,33 @@ class ProdutoIntegrationTest extends IntegracaoBase {
         mvc.perform(patch("/produtos/{id}/disponibilidade", "nao-existe").header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":false}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("Buscar por código encontra o produto; código inexistente retorna 404 PRODUCT_NOT_FOUND")
+    void buscaPorCodigo() throws Exception {
+        cadastrar(produto("AGUA-01", "Água 500ml", "2.50", "un", "bebida", null)).andExpect(status().isOk());
+
+        mvc.perform(get("/produtos/{codigo}", "AGUA-01").header("Authorization", bearer(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Água 500ml"));
+        mvc.perform(get("/produtos/{codigo}", "NAO-EXISTE").header("Authorization", bearer(admin)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("Atualizar aceita a unidade em minúsculas, como o cadastro")
+    void atualizaUnidadeSemDiferenciarMaiusculas() throws Exception {
+        String id = json.readTree(cadastrar(produto("ARROZ-01", "Arroz", "6.00", "un", "Mercearia", null))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        mvc.perform(put("/produtos/{id}", id).header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(produto("ARROZ-01", "Arroz", "6.00", " kg ", "Mercearia", "1.000")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unidadeMedida").value("KG"));
+        assertThat(produtos.findById(id).orElseThrow().getUnidadeMedida()).isEqualTo(UnidadeMedida.KG);
     }
 
     private org.springframework.test.web.servlet.ResultActions cadastrar(String body) throws Exception {

@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import com.jefiro.app247.domain.model.dto.ProdutoCondominioDisponibilidadeResponse;
 
@@ -145,7 +146,8 @@ public class ProdutoService {
         }
 
         if (dto.unidadeMedida() != null && !dto.unidadeMedida().trim().isEmpty()) {
-            produto.setUnidadeMedida(UnidadeMedida.valueOf(dto.unidadeMedida().trim()));
+            // Mesma regra do cadastro (Produto(CreateProductDTO)): "un" e "UN" são a mesma unidade.
+            produto.setUnidadeMedida(UnidadeMedida.valueOf(dto.unidadeMedida().trim().toUpperCase(Locale.ROOT)));
         }
 
         if (dto.categoria() != null && !dto.categoria().trim().isEmpty()) {
@@ -238,7 +240,8 @@ public class ProdutoService {
         return codigoBarrasRepository.findByEmpresaIdAndCodigoBarrasAndAtivoTrue(empresaId, codigo)
                 .map(com.jefiro.app247.domain.model.ProdutoCodigoBarras::getProduto)
                 .or(() -> produtoRepository.findByCodigoInternoAndEmpresaId(codigo, empresaId))
-                .orElseThrow(() -> new RuntimeException("Produto não encontrado"));
+                .orElseThrow(() -> new ApiBusinessException(
+                        HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Produto não encontrado."));
     }
 
     public com.jefiro.app247.domain.model.ProdutoCodigoBarras validarCodigoBarrasDoProduto(
