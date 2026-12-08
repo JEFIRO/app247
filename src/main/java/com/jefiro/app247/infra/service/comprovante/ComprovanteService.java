@@ -280,6 +280,15 @@ public class ComprovanteService {
                 if (!digits.startsWith("55") || (digits.length() != 12 && digits.length() != 13)) {
                     throw invalidDestination("Telefone deve estar no formato brasileiro com DDI e DDD");
                 }
+                String nacional = digits.substring(2);
+                if (!DDDS_VALIDOS.contains(nacional.substring(0, 2))) {
+                    throw invalidDestination("DDD do telefone não existe");
+                }
+                String numero = nacional.substring(2);
+                if (nacional.chars().distinct().count() == 1
+                        || (numero.length() == 9 && numero.charAt(0) != '9')) {
+                    throw invalidDestination("Telefone inválido");
+                }
                 return digits;
             }
 
@@ -293,7 +302,7 @@ public class ComprovanteService {
             @Override
             String normalize(String value) {
                 String candidate = requireDestination(value).toLowerCase(Locale.ROOT);
-                if (!candidate.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+                if (!candidate.matches(EMAIL_VALIDO)) {
                     throw invalidDestination("E-mail inválido");
                 }
                 return candidate;
@@ -318,6 +327,21 @@ public class ComprovanteService {
                 throw invalidDestination("tipoEnvio deve ser WHATSAPP ou EMAIL");
             }
         }
+
+        // DDDs atribuídos pela Anatel; 00, 10, 20, 23, 25, 26, 29, 30, 36, 39, 40, 50, 52,
+        // 56-60, 70, 72, 76, 78, 80 e 90 não existem.
+        private static final java.util.Set<String> DDDS_VALIDOS = java.util.Set.of(
+                "11", "12", "13", "14", "15", "16", "17", "18", "19", "21", "22", "24", "27", "28",
+                "31", "32", "33", "34", "35", "37", "38", "41", "42", "43", "44", "45", "46", "47",
+                "48", "49", "51", "53", "54", "55", "61", "62", "63", "64", "65", "66", "67", "68",
+                "69", "71", "73", "74", "75", "77", "79", "81", "82", "83", "84", "85", "86", "87",
+                "88", "89", "91", "92", "93", "94", "95", "96", "97", "98", "99");
+
+        // Parte local e rótulos do domínio sem ponto no início, no fim ou repetido;
+        // domínio de topo só com letras e ao menos duas.
+        private static final String EMAIL_VALIDO =
+                "^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*"
+                        + "@([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$";
 
         static String requireDestination(String raw) {
             if (raw == null || raw.isBlank()) {

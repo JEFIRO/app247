@@ -1,5 +1,6 @@
 package com.jefiro.app247.infra.service;
 
+import com.jefiro.app247.infra.validation.SemMarcacaoHtml;
 import com.jefiro.app247.domain.model.dto.importacao.ImportacaoProdutoPayload;
 import com.jefiro.app247.domain.model.enum_type.UnidadeMedida;
 import org.apache.poi.openxml4j.util.ZipSecureFile;
@@ -102,6 +103,7 @@ public class ProdutoPlanilhaService {
         BigDecimal tolerancia = decimalOpcional(row, h, "peso_tolerancia", 3, erros);
         if (vazio(sku)) erros.add("codigo_interno obrigatório");
         if (vazio(nome)) erros.add("nome obrigatório");
+        if (SemMarcacaoHtml.Validator.contemMarcacao(nome)) erros.add("nome não pode conter marcação HTML");
         if (preco == null || preco.signum() <= 0) erros.add("preco_venda deve ser maior que zero");
         if (peso != null && peso.signum() < 0) erros.add("peso não pode ser negativo");
         if (tolerancia != null && tolerancia.signum() < 0) erros.add("peso_tolerancia não pode ser negativa");

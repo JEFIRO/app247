@@ -1,5 +1,6 @@
 package com.jefiro.app247.domain.model.dto;
 
+import com.jefiro.app247.infra.validation.SemMarcacaoHtml;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -13,6 +14,7 @@ public record CreateProductDTO(
 
         @NotBlank(message = "O nome do produto não pode ficar vazio.")
         @Size(max = 180, message = "O nome do produto deve ter no máximo 180 caracteres.")
+        @SemMarcacaoHtml(message = "O nome do produto não pode conter marcação HTML.")
         String nome,
 
         @NotNull(message = "O preço deve ser informado.")
@@ -30,6 +32,7 @@ public record CreateProductDTO(
         String categoria,
 
         @Size(max = 1000, message = "A descrição deve ter no máximo 1000 caracteres.")
+        @SemMarcacaoHtml(message = "A descrição não pode conter marcação HTML.")
         String descricao,
 
         // Exibida nos apps: bloqueia esquemas executáveis (javascript:, data:, vbscript:).
