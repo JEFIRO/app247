@@ -33,13 +33,21 @@ public class OnboardingService {
         Empresa empresa = empresaService.newEmpresa(new Empresa(request.empresa()));
         User gestor = userService.cadastrarGestor(request.gestor(), empresa);
 
+        if (request.condominio() == null) {
+            // Só gestor e Empresa: Condomínio e Terminal vêm depois, pelo painel.
+            return new OnboardingResponse(gestor.getIdUser(), empresa.getId(), null, null);
+        }
+
         Condominio condominio = condominioService.salvarNovo(request.condominio(), empresa);
         gestor.setCondominio(condominio);
 
-        Terminal terminal = terminalService.construir(request.terminal(), condominio);
-        terminal = terminalRepository.save(terminal);
+        String terminalId = null;
+        if (request.terminal() != null) {
+            Terminal terminal = terminalService.construir(request.terminal(), condominio);
+            terminalId = terminalRepository.save(terminal).getIdTerminal();
+        }
 
         return new OnboardingResponse(gestor.getIdUser(), empresa.getId(),
-                condominio.getIdCondominio(), terminal.getIdTerminal());
+                condominio.getIdCondominio(), terminalId);
     }
 }

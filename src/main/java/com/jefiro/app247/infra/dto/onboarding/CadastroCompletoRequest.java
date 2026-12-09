@@ -8,10 +8,15 @@ import com.jefiro.app247.domain.model.dto.UserRequestDTO;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * Cadastro de uma Empresa nova: gestor e Empresa são obrigatórios. Condomínio
+ * e Terminal são opcionais (o painel cadastra os dois depois); o Terminal só
+ * é criado junto com um Condomínio.
+ */
 public record CadastroCompletoRequest(
         @NotNull @Valid @JsonAlias("user") UserRequestDTO gestor,
         @NotNull @Valid EmpresaRequest empresa,
-        @NotNull @Valid CondominioRequest condominio,
-        @NotNull @Valid TerminalRequest terminal
+        @Valid CondominioRequest condominio,
+        @Valid TerminalRequest terminal
 ) {
 }

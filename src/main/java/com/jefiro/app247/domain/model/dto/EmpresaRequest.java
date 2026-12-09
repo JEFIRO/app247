@@ -21,7 +21,7 @@ public record EmpresaRequest(
                 regexp = "[0-9A-Z]{12}\\d{2}",
                 message = "CNPJ deve conter 14 caracteres, sem máscara (letras só nas 12 primeiras posições)"
         )
-        @CnpjValido
+        @CnpjValido(aceitaTeste = true)
         String cnpj,
 
         @NotBlank(message = "E-mail é obrigatório")

@@ -74,6 +74,46 @@ class OnboardingServiceTest {
                 .getAnnotation(Transactional.class));
     }
 
+    @Test
+    void semCondominioCriaSoGestorEEmpresa() {
+        CadastroCompletoRequest completo = request();
+        CadastroCompletoRequest request = new CadastroCompletoRequest(completo.gestor(), completo.empresa(),
+                null, null);
+        Empresa empresa = Empresa.builder().id("empresa-a").build();
+        User gestor = User.builder().idUser("gestor-a").build();
+        when(empresaService.newEmpresa(any())).thenReturn(empresa);
+        when(userService.cadastrarGestor(request.gestor(), empresa)).thenReturn(gestor);
+
+        OnboardingResponse response = service().executar(request);
+
+        assertEquals("gestor-a", response.gestorId());
+        assertEquals("empresa-a", response.empresaId());
+        assertNull(response.condominioId());
+        assertNull(response.terminalId());
+        assertNull(gestor.getCondominio());
+        verifyNoInteractions(condominioService, terminalService, terminalRepository);
+    }
+
+    @Test
+    void condominioSemTerminalNaoCriaTerminal() {
+        CadastroCompletoRequest completo = request();
+        CadastroCompletoRequest request = new CadastroCompletoRequest(completo.gestor(), completo.empresa(),
+                completo.condominio(), null);
+        Empresa empresa = Empresa.builder().id("empresa-a").build();
+        User gestor = User.builder().idUser("gestor-a").build();
+        Condominio condominio = new Condominio();
+        condominio.setIdCondominio("condominio-a");
+        when(empresaService.newEmpresa(any())).thenReturn(empresa);
+        when(userService.cadastrarGestor(request.gestor(), empresa)).thenReturn(gestor);
+        when(condominioService.salvarNovo(request.condominio(), empresa)).thenReturn(condominio);
+
+        OnboardingResponse response = service().executar(request);
+
+        assertEquals("condominio-a", response.condominioId());
+        assertNull(response.terminalId());
+        verifyNoInteractions(terminalService, terminalRepository);
+    }
+
     private OnboardingService service() {
         return new OnboardingService(empresaService, userService, condominioService, terminalService,
                 terminalRepository);
